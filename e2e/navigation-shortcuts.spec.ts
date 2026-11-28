@@ -24,7 +24,7 @@ test("task dialog, inline keyboard editing, navigation, search, and calendar wor
   await page.getByRole("button", { name: "Add project" }).click();
   await page.getByLabel("Project title").fill(project);
   await page.getByLabel("Project title").press("Enter");
-  await expect(page.getByRole("button", { name: project, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: project, exact: true })).toBeVisible();
 
   const taskName = unique("Keyboard task");
   await page.getByRole("button", { name: "Add task Q" }).click();
@@ -51,24 +51,25 @@ test("task dialog, inline keyboard editing, navigation, search, and calendar wor
   await addDialog.getByLabel("New task labels").fill("focus, work");
   await addDialog.getByRole("button", { name: "Add task", exact: true }).click();
 
-  await page.getByRole("button", { name: project, exact: true }).click();
-  await expect(page.getByRole("button", { name: taskName, exact: true })).toBeVisible();
-  await page.getByRole("button", { name: taskName, exact: true }).click();
+  await page.getByRole("link", { name: project, exact: true }).click();
+  await expect(page.getByRole("link", { name: taskName, exact: true })).toBeVisible();
+  await page.getByRole("link", { name: taskName, exact: true }).click();
   const details = page.getByRole("dialog", { name: `Task details: ${taskName}` });
-  await page.keyboard.press("Escape");
-  await expect(details).not.toBeVisible();
+  await details.getByRole("button", { name: "Close task details" }).click();
+  await expect(page).not.toHaveURL(/task=/);
+  await expect(page.locator(".task-details-backdrop")).toHaveCount(0);
 
   await page.getByRole("button", { name: `Edit task ${taskName}` }).click();
   const taskEditor = page.getByLabel(`Edit ${taskName}`);
   await expect(taskEditor).toBeFocused();
   await taskEditor.fill("cancelled title");
   await taskEditor.press("Escape");
-  await expect(page.getByRole("button", { name: taskName, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: taskName, exact: true })).toBeVisible();
   await page.getByRole("button", { name: `Edit task ${taskName}` }).click();
   const savedTaskName = unique("Saved task");
   await page.getByLabel(`Edit ${taskName}`).fill(savedTaskName);
   await page.getByLabel(`Edit ${taskName}`).press("Enter");
-  await expect(page.getByRole("button", { name: savedTaskName, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: savedTaskName, exact: true })).toBeVisible();
 
   await page.locator(`summary[aria-label="Project menu ${project}"]`).click();
   await expect(page.getByRole("button", { name: "Duplicate", exact: true })).toBeVisible();
@@ -84,13 +85,13 @@ test("task dialog, inline keyboard editing, navigation, search, and calendar wor
   await expect(projectEditor).toBeFocused();
   await projectEditor.fill("cancel project");
   await projectEditor.press("Escape");
-  await expect(page.getByRole("button", { name: project, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: project, exact: true })).toBeVisible();
   await page.locator(`summary[aria-label="Project menu ${project}"]`).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   const renamedProject = unique("Renamed project");
   await page.locator('input[id^="project-edit-"]').fill(renamedProject);
   await page.locator('input[id^="project-edit-"]').press("Enter");
-  await expect(page.getByRole("button", { name: renamedProject, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: renamedProject, exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Inbox", exact: true }).click();
   const sectionName = unique("Section");
@@ -170,7 +171,7 @@ test("task dialog, inline keyboard editing, navigation, search, and calendar wor
   await expect(page.getByRole("button", { name: "Preview markdown" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Dates" }).locator("svg")).toBeVisible();
   await expect(page.getByRole("link", { name: "Labels", exact: true }).locator("svg")).toBeVisible();
-  await expect(page.getByRole("button", { name: savedTaskName, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: savedTaskName, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Calendar" }).click();
   await expect(page.getByLabel("Calendar view")).toBeVisible();
   await expect(page.getByRole("columnheader")).toHaveText(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
@@ -208,7 +209,7 @@ test("task dialog, inline keyboard editing, navigation, search, and calendar wor
   await expect(settingsNav.getByRole("button", { name: /Export all/ })).toHaveCount(0);
   await expect(settingsNav.getByRole("link", { name: "Dates" })).toBeVisible();
   await expect(settingsNav.getByRole("link", { name: "Labels", exact: true })).toBeVisible();
-  await expect(settingsNav.getByRole("button", { name: renamedProject })).toBeVisible();
+  await expect(settingsNav.getByRole("link", { name: renamedProject })).toBeVisible();
 
   await page.keyboard.press("q");
   const quickDialog = page.getByRole("dialog", { name: "Add task" });
@@ -227,15 +228,15 @@ test("project reorder clears all drag highlight states", async ({ page }) => {
     await page.getByRole("button", { name: "Add project" }).click();
     await page.getByLabel("Project title").fill(name);
     await page.getByLabel("Project title").press("Enter");
-    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
   }
 
   const firstRow = page
     .locator(".project-nav-row")
-    .filter({ has: page.getByRole("button", { name: first, exact: true }) });
+    .filter({ has: page.getByRole("link", { name: first, exact: true }) });
   const secondRow = page
     .locator(".project-nav-row")
-    .filter({ has: page.getByRole("button", { name: second, exact: true }) });
+    .filter({ has: page.getByRole("link", { name: second, exact: true }) });
   await firstRow.dragTo(secondRow);
   await expect
     .poll(() =>
@@ -246,6 +247,6 @@ test("project reorder clears all drag highlight states", async ({ page }) => {
         .count(),
     )
     .toBe(0);
-  await expect(page.getByRole("button", { name: first, exact: true })).not.toHaveClass(/drop-active/);
-  await expect(page.getByRole("button", { name: second, exact: true })).not.toHaveClass(/drop-active/);
+  await expect(page.getByRole("link", { name: first, exact: true })).not.toHaveClass(/drop-active/);
+  await expect(page.getByRole("link", { name: second, exact: true })).not.toHaveClass(/drop-active/);
 });

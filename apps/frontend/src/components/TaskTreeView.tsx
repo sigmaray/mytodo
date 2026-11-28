@@ -1,6 +1,6 @@
 import type { TaskId, TaskNode } from "@todoist-clone/domain";
 import clsx from "clsx";
-import { CalendarDays, Edit3, GripVertical, MessageSquare, Paperclip, Plus, Trash2 } from "lucide-react";
+import { CalendarDays, Edit3, Eye, GripVertical, MessageSquare, Paperclip, Plus, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import type {
   DragEvent,
@@ -168,7 +168,7 @@ export const renderTaskNodes = (
           data-task-id={task.id}
           data-task-depth={depth}
           tabIndex={0}
-          draggable
+          draggable={actions.editTaskId !== task.id}
           onDragStart={actions.startDragging(task)}
           onDragEnd={actions.finishDragging}
           onDragEnter={actions.markDragTarget(task)}
@@ -192,6 +192,7 @@ export const renderTaskNodes = (
           {actions.editTaskId === task.id ? (
             <form
               className="edit-panel"
+              onClick={(event) => event.stopPropagation()}
               onKeyDown={(event) => {
                 if (event.key === "Escape") {
                   /** Escape closes the inline editor without submitting the form. */
@@ -326,11 +327,18 @@ export const renderTaskNodes = (
           <button
             type="button"
             className="task-action"
+            aria-label={`View task ${task.title}`}
+            onClick={() => actions.openDetails(task)}
+          >
+            <Eye size={14} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className="task-action"
             aria-label={`Edit task ${task.title}`}
             onClick={() => actions.startEditing(task)}
           >
             <Edit3 size={14} aria-hidden="true" />
-            Edit
           </button>
           <button
             type="button"
@@ -339,7 +347,6 @@ export const renderTaskNodes = (
             onClick={() => actions.startSubtask(task)}
           >
             <Plus size={14} aria-hidden="true" />
-            Subtask
           </button>
           <button
             type="button"
@@ -348,7 +355,6 @@ export const renderTaskNodes = (
             onClick={() => actions.deleteTask(task)}
           >
             <Trash2 size={14} aria-hidden="true" />
-            Delete
           </button>
         </div>
         {actions.subtaskParentId === task.id ? (

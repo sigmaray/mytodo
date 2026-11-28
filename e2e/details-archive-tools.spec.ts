@@ -19,7 +19,7 @@ test("edits task details and copies all Markdown", async ({ context, page }) => 
   const title = unique("Detailed task");
   await api.createTask(title, { projectId: project.id });
   await page.goto(`/?project=${encodeURIComponent(project.id)}`);
-  await expect(page.getByRole("button", { name: title, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
   await page.keyboard.press("Control+k");
   const searchPalette = page.locator(".search-palette-backdrop");
   await expect(searchPalette).toBeVisible();
@@ -122,9 +122,9 @@ test("edits task details and copies all Markdown", async ({ context, page }) => 
   await expect(
     page
       .getByRole("region", { name: `Section ${sectionTitle}` })
-      .getByRole("button", { name: title, exact: true }),
+      .getByRole("link", { name: title, exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: title, exact: true }).click();
+  await page.getByRole("link", { name: title, exact: true }).click();
   const reopenedDialog = page.getByRole("dialog", { name: `Task details: ${title}` });
   await expect(reopenedDialog.getByRole("button", { name: "Edit task description" })).toHaveText(
     "Task details saved from the dialog",
@@ -164,7 +164,7 @@ test("edits task details and copies all Markdown", async ({ context, page }) => 
   const navigationProjectTitle = unique("Navigate project");
   await api.createProject(navigationProjectTitle);
   await page.goto("/dates");
-  await page.getByRole("button", { name: navigationProjectTitle, exact: true }).click();
+  await page.getByRole("link", { name: navigationProjectTitle, exact: true }).click();
   await expect(page).toHaveURL(/\/?project=/);
   await expect(page.getByRole("heading", { name: navigationProjectTitle })).toBeVisible();
 
@@ -183,14 +183,14 @@ test("renaming projects and sections preserves their visual order after reload",
     await page.getByRole("button", { name: "Add project" }).click();
     await page.getByLabel("Project title").fill(name);
     await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
   }
   const renamedProject = `${projectNames[1]} updated`;
   await page.locator(`summary[aria-label="Project menu ${projectNames[1]}"]`).click();
   await page.locator(".project-menu[open]").getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Project title").first().fill(renamedProject);
   await page.getByRole("button", { name: "Save project" }).click();
-  await expect(page.getByRole("button", { name: renamedProject, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: renamedProject, exact: true })).toBeVisible();
   const projectRows = page.locator(".project-nav-row > .nav-button");
   const projectOrder = async () => projectRows.allTextContents();
   const verifyProjectOrder = async () => {
@@ -200,14 +200,14 @@ test("renaming projects and sections preserves their visual order after reload",
   };
   await verifyProjectOrder();
   await page.reload();
-  await expect(page.getByRole("button", { name: renamedProject, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: renamedProject, exact: true })).toBeVisible();
   await verifyProjectOrder();
   const sourceProjectRow = page
     .locator(".project-nav-row")
-    .filter({ has: page.getByRole("button", { name: projectNames[2], exact: true }) });
+    .filter({ has: page.getByRole("link", { name: projectNames[2], exact: true }) });
   const targetProjectRow = page
     .locator(".project-nav-row")
-    .filter({ has: page.getByRole("button", { name: projectNames[0], exact: true }) });
+    .filter({ has: page.getByRole("link", { name: projectNames[0], exact: true }) });
   await sourceProjectRow.dragTo(targetProjectRow, { targetPosition: { x: 24, y: 1 } });
   await expect
     .poll(async () => {
@@ -216,7 +216,7 @@ test("renaming projects and sections preserves their visual order after reload",
     })
     .toBe(true);
   await page.reload();
-  await expect(page.getByRole("button", { name: projectNames[2], exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: projectNames[2], exact: true })).toBeVisible();
   const persistedProjectNames = await projectOrder();
   expect(persistedProjectNames.indexOf(projectNames[2])).toBeLessThan(
     persistedProjectNames.indexOf(projectNames[0]),
@@ -253,13 +253,13 @@ test("archives and restores projects, and views table records", async ({ page })
   await page.getByRole("button", { name: "Add project" }).click();
   await page.getByLabel("Project title").fill(title);
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("button", { name: title, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
   const sourceDescription = unique("Original description");
   await page.getByRole("button", { name: "Add description" }).click();
   await page.getByLabel("Scope description").fill(sourceDescription);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(sourceDescription)).toBeVisible();
-  await page.getByRole("button", { name: title, exact: true }).click();
+  await page.getByRole("link", { name: title, exact: true }).click();
   const taskTitle = unique("Archived task");
   await page.getByRole("button", { name: "Add task Q" }).click();
   await page.getByLabel("New task title").fill(taskTitle);
@@ -272,7 +272,7 @@ test("archives and restores projects, and views table records", async ({ page })
   await page.locator(`summary[aria-label="Project menu ${title}"]`).click();
   await page.getByRole("button", { name: "Duplicate", exact: true }).click();
   const copyTitle = `${title} copy`;
-  await expect(page.getByRole("button", { name: copyTitle, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: copyTitle, exact: true })).toBeVisible();
   await expect(page.locator(".project-menu[open]")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: copyTitle })).toBeVisible();
   await expect(page.getByText(sourceDescription)).toBeVisible();
@@ -281,10 +281,10 @@ test("archives and restores projects, and views table records", async ({ page })
   await page.getByLabel("Scope description").fill(copiedDescription);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(copiedDescription)).toBeVisible();
-  await page.getByRole("button", { name: title, exact: true }).click();
+  await page.getByRole("link", { name: title, exact: true }).click();
   await expect(page.getByText(sourceDescription)).toBeVisible();
   await expect(page.getByText(copiedDescription)).toHaveCount(0);
-  await page.getByRole("button", { name: copyTitle, exact: true }).click();
+  await page.getByRole("link", { name: copyTitle, exact: true }).click();
   await expect(page.getByText(copiedDescription)).toBeVisible();
   const copiedProjectTasks = page.getByLabel(`${copyTitle} tasks`);
   await expect(copiedProjectTasks).toContainText(taskTitle);

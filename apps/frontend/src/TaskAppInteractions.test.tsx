@@ -82,6 +82,24 @@ describe("TaskApp", () => {
     expect(await screen.findByText("Plan MVP")).toBeInTheDocument();
   });
 
+  it("keeps the quick edit Location dropdown open and usable", async () => {
+    renderApp({
+      ...baseApi([task({ id: "task-1", title: "Plan release" })]),
+      listProjects: async () => [project({ id: "project-1", title: "Roadmap" })],
+    });
+
+    await screen.findByRole("link", { name: "Plan release" });
+    const row = taskRow("Plan release") as HTMLElement;
+    await userEvent.click(await within(row).findByRole("button", { name: "Edit task Plan release" }));
+    const locationPicker = within(row).getByRole("combobox", { name: "Move Plan release to" });
+    await userEvent.click(locationPicker);
+
+    expect(locationPicker).toBeVisible();
+    await userEvent.selectOptions(locationPicker, "project:project-1");
+    expect(locationPicker).toHaveValue("project:project-1");
+    expect(within(row).getByRole("button", { name: "Save" })).toBeVisible();
+  });
+
   it("shows a task description and comment count in the task list", async () => {
     const description = "A detailed description that is available directly from the task list.";
     renderApp(
@@ -103,6 +121,24 @@ describe("TaskApp", () => {
     if (row === null) throw new Error("Unable to find task row");
     expect(within(row).getByText(description)).toHaveClass("task-description-preview");
     expect(within(row).getByLabelText("2 comments")).toHaveTextContent("2");
+  });
+
+  it("shows icon-only row actions and opens task details from the view button", async () => {
+    renderApp(baseApi([task({ id: "task-1", title: "Plan release" })]));
+
+    await screen.findByRole("link", { name: "Plan release" });
+    const row = taskRow("Plan release") as HTMLElement;
+    expect(within(row).getByRole("button", { name: "View task Plan release" })).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: "Edit task Plan release" })).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: "Add subtask to Plan release" })).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: "Delete task Plan release" })).toBeInTheDocument();
+    expect(within(row).queryByText("Edit")).not.toBeInTheDocument();
+    expect(within(row).queryByText("Subtask")).not.toBeInTheDocument();
+    expect(within(row).queryByText("Delete")).not.toBeInTheDocument();
+    expect(within(row).queryByRole("button", { name: "Add date for Plan release" })).not.toBeInTheDocument();
+
+    await userEvent.click(within(row).getByRole("button", { name: "View task Plan release" }));
+    expect(await screen.findByRole("dialog", { name: "Task details: Plan release" })).toBeInTheDocument();
   });
 
   it("adds suggested labels and removes label chips in task details", async () => {

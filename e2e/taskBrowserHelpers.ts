@@ -12,7 +12,7 @@ export const createTask = (page: Page) => async (title: string) => {
   const projectId = await page.evaluate(() => new URLSearchParams(window.location.search).get("project"));
   await createE2eApi(page.request).createTask(title, { projectId });
   await page.reload();
-  await expect(page.getByRole("button", { name: title, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
 };
 
 /**
@@ -27,7 +27,7 @@ export const createTasks = (page: Page) => async (titles: Array<string>) => {
   for (const title of titles) await api.createTask(title, { projectId });
   await page.reload();
   await Promise.all(
-    titles.map((title) => expect(page.getByRole("button", { name: title, exact: true })).toBeVisible()),
+    titles.map((title) => expect(page.getByRole("link", { name: title, exact: true })).toBeVisible()),
   );
 };
 
@@ -41,7 +41,7 @@ export const createTaskThroughUi = (page: Page) => async (title: string) => {
   await expect(page.getByLabel("Initial task comment")).toHaveCount(0);
   await page.getByLabel("New task title").fill(title);
   await page.getByRole("button", { name: "Add task", exact: true }).click();
-  await expect(page.getByRole("button", { name: title, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
 };
 
 /**
@@ -65,7 +65,7 @@ export const createProjects = (page: Page) => async (titles: Array<string>) => {
   for (const title of titles) await api.createProject(title);
   await page.reload();
   await Promise.all(
-    titles.map((title) => expect(page.getByRole("button", { name: title, exact: true })).toBeVisible()),
+    titles.map((title) => expect(page.getByRole("link", { name: title, exact: true })).toBeVisible()),
   );
 };
 
@@ -93,12 +93,12 @@ export const dragProjectTo =
   (page: Page) => async (sourceTitle: string, targetTitle: string, yRatio: number) => {
     await page
       .locator(".project-nav-row")
-      .filter({ has: page.getByRole("button", { name: sourceTitle, exact: true }) })
+      .filter({ has: page.getByRole("link", { name: sourceTitle, exact: true }) })
       .evaluate(
         (source, data) => {
           /** Find the target row in the document because the callback runs in the browser context. */
           const target = [...document.querySelectorAll<HTMLElement>(".project-nav-row")].find(
-            (row) => row.querySelector("button.nav-button")?.textContent?.trim() === data.targetTitle,
+            (row) => row.querySelector("a.nav-button")?.textContent?.trim() === data.targetTitle,
           );
           if (!target) throw new Error("Project target not found");
           const rect = target.getBoundingClientRect();
@@ -129,10 +129,10 @@ export const dragProjectWithMouse =
   (page: Page) => async (sourceTitle: string, targetTitle: string, yRatio: number) => {
     const source = page
       .locator(".project-nav-row")
-      .filter({ has: page.getByRole("button", { name: sourceTitle, exact: true }) });
+      .filter({ has: page.getByRole("link", { name: sourceTitle, exact: true }) });
     const target = page
       .locator(".project-nav-row")
-      .filter({ has: page.getByRole("button", { name: targetTitle, exact: true }) });
+      .filter({ has: page.getByRole("link", { name: targetTitle, exact: true }) });
     const box = await target.boundingBox();
     if (!box) throw new Error("Project target is not visible");
     /** Clamp the drop point to the row bounds, including for very short rows. */
@@ -153,11 +153,11 @@ export const showProjectDropIndicator =
   (page: Page) => async (sourceTitle: string, targetTitle: string, yRatio: number) => {
     await page
       .locator(".project-nav-row")
-      .filter({ has: page.getByRole("button", { name: sourceTitle, exact: true }) })
+      .filter({ has: page.getByRole("link", { name: sourceTitle, exact: true }) })
       .evaluate(
         (source, data) => {
           const target = [...document.querySelectorAll<HTMLElement>(".project-nav-row")].find(
-            (row) => row.querySelector("button.nav-button")?.textContent?.trim() === data.targetTitle,
+            (row) => row.querySelector("a.nav-button")?.textContent?.trim() === data.targetTitle,
           );
           if (!target) throw new Error("Project target not found");
           const rect = target.getBoundingClientRect();
@@ -169,7 +169,7 @@ export const showProjectDropIndicator =
           target.dispatchEvent(
             new DragEvent("dragover", { bubbles: true, dataTransfer: transfer, clientY: y }),
           );
-          const child = target.querySelector("button.nav-button");
+          const child = target.querySelector("a.nav-button");
           child?.dispatchEvent(
             new DragEvent("dragleave", { bubbles: true, dataTransfer: transfer, relatedTarget: target }),
           );
@@ -195,7 +195,7 @@ export const createSection = (page: Page) => async (title: string) => {
  * @param {Page} page
  */
 export const dragTaskOntoTask = (page: Page) => async (sourceTitle: string, targetTitle: string) => {
-  await page.getByRole("button", { name: sourceTitle, exact: true }).evaluate((sourceElement, target) => {
+  await page.getByRole("link", { name: sourceTitle, exact: true }).evaluate((sourceElement, target) => {
     /** Read the source row and target task from the DOM so events reach the correct nodes. */
     const sourceRow = sourceElement.closest(".task-row");
     const targetRow = [...document.querySelectorAll(".task-row")].find((row) =>
@@ -239,7 +239,7 @@ export const dragTaskOntoTask = (page: Page) => async (sourceTitle: string, targ
  * @param {Page} page
  */
 export const dragTaskBeforeTask = (page: Page) => async (sourceTitle: string, targetTitle: string) => {
-  await page.getByRole("button", { name: sourceTitle, exact: true }).evaluate((sourceElement, target) => {
+  await page.getByRole("link", { name: sourceTitle, exact: true }).evaluate((sourceElement, target) => {
     /** Find the target by row text and place the drop point near its top edge. */
     const sourceRow = sourceElement.closest(".task-row");
     const targetRow = [...document.querySelectorAll(".task-row")].find((row) =>
@@ -282,10 +282,10 @@ export const dragTaskBeforeTask = (page: Page) => async (sourceTitle: string, ta
  * @param {Page} page
  */
 export const dragTaskOverProject = (page: Page) => async (sourceTitle: string, projectTitle: string) => {
-  await page.getByRole("button", { name: sourceTitle, exact: true }).evaluate((sourceElement, title) => {
+  await page.getByRole("link", { name: sourceTitle, exact: true }).evaluate((sourceElement, title) => {
     /** Find the target project in the sidebar to check its highlight during a task drag. */
     const sourceRow = sourceElement.closest(".task-row");
-    const projectButton = [...document.querySelectorAll(".project-nav-row > button.nav-button")].find(
+    const projectButton = [...document.querySelectorAll(".project-nav-row > a.nav-button")].find(
       (button) => button.textContent?.trim() === title,
     );
     const taskId = sourceRow?.getAttribute("data-task-id") ?? null;
@@ -308,7 +308,7 @@ export const dragTaskOverProject = (page: Page) => async (sourceTitle: string, p
  * @param {Page} page
  */
 export const dragTaskLeftOnItself = (page: Page) => async (title: string) => {
-  await page.getByRole("button", { name: title, exact: true }).evaluate((sourceElement) => {
+  await page.getByRole("link", { name: title, exact: true }).evaluate((sourceElement) => {
     /** Drop on the same row again, using a left-side coordinate to simulate outdenting. */
     const sourceRow = sourceElement.closest<HTMLElement>(".task-row");
     const taskId = sourceRow?.getAttribute("data-task-id") ?? null;
@@ -341,7 +341,7 @@ export const dragTaskLeftOnItself = (page: Page) => async (title: string) => {
  * @param {Page} page
  */
 export const dragTaskToRegion = (page: Page) => async (sourceTitle: string, regionLabel: string) => {
-  await page.getByRole("button", { name: sourceTitle, exact: true }).evaluate((sourceElement, label) => {
+  await page.getByRole("link", { name: sourceTitle, exact: true }).evaluate((sourceElement, label) => {
     /** Find the drop target by accessible name so the helper works for the Inbox and projects. */
     const sourceRow = sourceElement.closest(".task-row");
     const region = [...document.querySelectorAll("[aria-label]")].find(

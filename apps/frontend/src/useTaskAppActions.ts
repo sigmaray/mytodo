@@ -252,6 +252,7 @@ export const useTaskAppActions = ({
     );
   };
   const availableLabels = normalizeLabels(flatTasks.flatMap((task) => task.labels));
+  /** Keep dialog state synchronized to route changes, not intermediate state updates made by row actions. */
   useEffect(() => {
     /** A quick-add URL opens the form in the current list and clears its one-time parameter. */
     if (new URLSearchParams(window.location.search).get("addTask") === "1") {
@@ -272,7 +273,7 @@ export const useTaskAppActions = ({
     } else if (taskId === null && detailsTaskId !== null) {
       setDetailsTaskId(null);
     }
-  }, [allTasks, detailsTaskId, location.pathname, location.search, targetProjectId]);
+  }, [allTasks, location.pathname, location.search]);
   const allProjects = projectData ?? [];
   const activeProjects = allProjects.filter((project) => !projectArchivingEnabled || !project.archived);
   const allSections = sectionData ?? [];

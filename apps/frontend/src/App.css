@@ -1287,7 +1287,7 @@ body {
 .task-row {
   --task-check-column: 18px;
   --task-row-gap: 5px;
-  grid-template-columns: 18px minmax(0, 1fr) auto auto auto;
+  grid-template-columns: 18px minmax(0, 1fr) repeat(4, auto);
   gap: 5px;
   min-height: 40px;
   border-bottom: 1px solid #f0efed;
@@ -1794,7 +1794,7 @@ body {
   }
 
   .task-row {
-    grid-template-columns: 18px minmax(0, 1fr) auto auto auto;
+    grid-template-columns: 18px minmax(0, 1fr) repeat(4, auto);
   }
 
   .task-row .task-action {
@@ -2074,7 +2074,7 @@ body {
   .header h1 { font-size: clamp(1.55rem, 7vw, 2rem); overflow-wrap: anywhere; }
   .task-header-actions { flex-wrap: wrap; }
   .task-header-actions button { min-height: 42px; }
-  .task-row { --task-check-column: 36px; --task-row-gap: 2px; grid-template-columns: 36px minmax(0, 1fr) 36px 36px 36px; gap: 2px; min-height: 48px; }
+  .task-row { --task-check-column: 36px; --task-row-gap: 2px; grid-template-columns: 36px minmax(0, 1fr) repeat(4, 36px); gap: 2px; min-height: 48px; }
   .task-row > input[type="checkbox"] { width: 22px; height: 22px; margin-left: 6px; }
   .task-row .task-action { display: grid; place-items: center; min-width: 36px; min-height: 40px; padding: 6px; }
   .task-title { overflow-wrap: anywhere; }
@@ -2211,7 +2211,7 @@ body {
 
 @media (max-width: 380px) {
   .workspace.card { padding-right: 12px; padding-left: 12px; }
-  .task-row { grid-template-columns: 32px minmax(0, 1fr) 32px 32px 32px; }
+  .task-row { grid-template-columns: 32px minmax(0, 1fr) repeat(4, 32px); }
   .task-row .task-action { min-width: 32px; }
   .task-details-modal .task-details-header-path > span,
   .task-details-modal .task-details-header-path > strong { display: none; }
@@ -2342,7 +2342,7 @@ body {
 
 @media (max-width: 700px) {
   .task-row {
-    grid-template-columns: 36px minmax(0, 1fr) repeat(3, 40px);
+    grid-template-columns: 36px minmax(0, 1fr) repeat(4, 40px);
     gap: 2px;
     align-items: center;
   }
@@ -2371,7 +2371,7 @@ body {
 
 @media (max-width: 380px) {
   .task-row {
-    grid-template-columns: 34px minmax(0, 1fr) repeat(3, 36px);
+    grid-template-columns: 34px minmax(0, 1fr) repeat(4, 36px);
   }
 
   .task-row .task-action {

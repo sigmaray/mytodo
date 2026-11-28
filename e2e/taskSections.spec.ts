@@ -60,13 +60,13 @@ test("adds tasks directly to sections and deletes all tasks within Inbox or a pr
   await expect(projectSectionRegion.getByText(projectSectionTask)).toBeVisible();
 
   await page.getByRole("button", { name: "Delete all tasks" }).click();
-  await expect(page.getByRole("button", { name: projectTask, exact: true })).not.toBeVisible();
-  await expect(page.getByRole("button", { name: projectSectionTask, exact: true })).not.toBeVisible();
+  await expect(page.getByRole("link", { name: projectTask, exact: true })).not.toBeVisible();
+  await expect(page.getByRole("link", { name: projectSectionTask, exact: true })).not.toBeVisible();
   await page.getByRole("button", { name: "Inbox", exact: true }).click();
-  await expect(page.getByRole("button", { name: inboxTask, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: inboxTask, exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Delete all tasks" }).click();
-  await expect(page.getByRole("button", { name: inboxTask, exact: true })).not.toBeVisible();
-  await expect(page.getByRole("button", { name: inboxSectionTask, exact: true })).not.toBeVisible();
+  await expect(page.getByRole("link", { name: inboxTask, exact: true })).not.toBeVisible();
+  await expect(page.getByRole("link", { name: inboxSectionTask, exact: true })).not.toBeVisible();
 });
 
 test("creates projects, sections, subtasks, and exports markdown", async ({ context, page }, testInfo) => {
@@ -82,15 +82,15 @@ test("creates projects, sections, subtasks, and exports markdown", async ({ cont
   await expect(page.getByRole("link", { name: "Tools" })).toHaveAttribute("href", "/tools");
 
   await browserHelpers.createProjectThroughUi(page)(projectTitle);
-  await expect(page.getByRole("button", { name: projectTitle, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: projectTitle, exact: true })).toBeVisible();
 
   await page.locator(`summary[aria-label="Project menu ${projectTitle}"]`).click();
   await page.getByRole("button", { name: "Edit", exact: true }).click();
   await page.getByLabel("Project title").first().fill(`${projectTitle} edited`);
   await page.getByRole("button", { name: "Save project" }).click();
-  await expect(page.getByRole("button", { name: `${projectTitle} edited`, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: `${projectTitle} edited`, exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: `${projectTitle} edited`, exact: true }).click();
+  await page.getByRole("link", { name: `${projectTitle} edited`, exact: true }).click();
   await expect(page.getByRole("heading", { name: `${projectTitle} edited` })).toBeVisible();
 
   const projectSection = `Planning ${suffix}`;
@@ -154,9 +154,9 @@ test("creates projects, sections, subtasks, and exports markdown", async ({ cont
   await expect(page.getByRole("heading", { name: `${sectionTitle} edited` })).toBeVisible();
 
   await browserHelpers.createTask(page)(inboxTask);
-  await expect(page.getByRole("button", { name: inboxTask, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: inboxTask, exact: true })).toBeVisible();
   await browserHelpers.dragTaskOverProject(page)(inboxTask, `${projectTitle} edited`);
-  await expect(page.getByRole("button", { name: `${projectTitle} edited`, exact: true })).toHaveClass(
+  await expect(page.getByRole("link", { name: `${projectTitle} edited`, exact: true })).toHaveClass(
     /drop-active/,
   );
   await page.getByRole("button", { name: `Edit task ${inboxTask}` }).click();
@@ -198,7 +198,7 @@ test("creates projects, sections, subtasks, and exports markdown", async ({ cont
 
   const firstOrderRow = page
     .locator(".task-row")
-    .filter({ has: page.getByRole("button", { name: firstOrderTask, exact: true }) });
+    .filter({ has: page.getByRole("link", { name: firstOrderTask, exact: true }) });
   await firstOrderRow.focus();
   await page.keyboard.press(process.platform === "darwin" ? "Meta+ArrowRight" : "Control+ArrowRight");
   await expect(firstOrderRow).toHaveCSS("padding-left", "20px");
@@ -213,7 +213,7 @@ test("creates projects, sections, subtasks, and exports markdown", async ({ cont
   await browserHelpers.dragTaskOntoTask(page)(dragChild, dragParent);
   const dragChildRow = page
     .locator(".task-row")
-    .filter({ has: page.getByRole("button", { name: dragChild, exact: true }) });
+    .filter({ has: page.getByRole("link", { name: dragChild, exact: true }) });
   await expect(dragChildRow).toHaveCSS("padding-left", "20px");
   await browserHelpers.dragTaskLeftOnItself(page)(dragChild);
   await expect(dragChildRow).toHaveCSS("padding-left", "0px");
@@ -252,7 +252,7 @@ test("creates projects, sections, subtasks, and exports markdown", async ({ cont
 
   await page.locator(`summary[aria-label="Project menu ${projectTitle} edited"]`).click();
   await page.getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(page.getByRole("button", { name: `${projectTitle} edited`, exact: true })).not.toBeVisible();
+  await expect(page.getByRole("link", { name: `${projectTitle} edited`, exact: true })).not.toBeVisible();
 });
 
 test("truncates long project names and keeps the project menu inside the viewport", async ({
@@ -270,7 +270,7 @@ test("truncates long project names and keeps the project menu inside the viewpor
   ]);
 
   const sidebar = page.getByRole("complementary", { name: "Navigation" });
-  const projectButton = sidebar.getByRole("button", { name: longTitle, exact: true });
+  const projectButton = sidebar.getByRole("link", { name: longTitle, exact: true });
   const projectRow = projectButton.locator("..");
   const dimensions = await projectButton.evaluate((element) => ({
     scrollWidth: element.scrollWidth,

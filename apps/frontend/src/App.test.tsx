@@ -64,6 +64,28 @@ describe("ToolsPage", () => {
 describe("Dates and Labels task views", () => {
   afterEach(() => window.history.replaceState({}, "", "/"));
 
+  it("shows Inbox due dates in regular or overdue colors", async () => {
+    /** Formats a day relative to the user's local calendar date.
+     * @param offsetDays Number of calendar days from today.
+     * @returns Local ISO date used as a task due date.
+     */
+    const localDate = (offsetDays: number) => {
+      const date = new Date();
+      date.setDate(date.getDate() + offsetDays);
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    };
+    renderApp(
+      baseApi([
+        task({ id: "overdue-inbox", title: "Overdue Inbox task", dueDate: localDate(-1) }),
+        task({ id: "upcoming-inbox", title: "Upcoming Inbox task", dueDate: localDate(1) }),
+      ]),
+    );
+
+    expect(await screen.findByRole("link", { name: "Overdue Inbox task" })).toBeInTheDocument();
+    expect(document.querySelector(`time[datetime="${localDate(-1)}"]`)).toHaveClass("task-due-date-overdue");
+    expect(document.querySelector(`time[datetime="${localDate(1)}"]`)).toHaveClass("task-due-date-upcoming");
+  });
+
   it("shows dated tasks and their labels with links into the label filter", async () => {
     window.history.replaceState({}, "", "/dates");
     const today = new Date();

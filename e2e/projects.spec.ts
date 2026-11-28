@@ -17,7 +17,7 @@ test("renames the current project inline from its heading", async ({ page }, tes
   await page.getByRole("button", { name: "Save", exact: true }).click();
 
   await expect(page.getByRole("heading", { name: renamedTitle, exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: renamedTitle, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: renamedTitle, exact: true })).toBeVisible();
 });
 
 test("saves project description Markdown with Ctrl+Enter", async ({ page }, testInfo) => {
@@ -71,7 +71,7 @@ test("creates subprojects and drags projects into and out of a parent", async ({
   await expect(
     page
       .locator(".project-nav-row")
-      .filter({ has: page.getByRole("button", { name: grandchild, exact: true }) }),
+      .filter({ has: page.getByRole("link", { name: grandchild, exact: true }) }),
   ).toHaveCSS("padding-inline-start", "0px");
 });
 
@@ -89,15 +89,13 @@ test("reorders projects reliably before and after siblings and persists the orde
     .poll(() =>
       page
         .locator(".project-nav-row")
-        .evaluateAll((rows) =>
-          rows.map((row) => row.querySelector("button.nav-button")?.textContent?.trim()),
-        ),
+        .evaluateAll((rows) => rows.map((row) => row.querySelector("a.nav-button")?.textContent?.trim())),
     )
     .toContain(first);
   const order = async () =>
     page
       .locator(".project-nav-row")
-      .evaluateAll((rows) => rows.map((row) => row.querySelector("button.nav-button")?.textContent?.trim()));
+      .evaluateAll((rows) => rows.map((row) => row.querySelector("a.nav-button")?.textContent?.trim()));
   await expect
     .poll(async () => {
       const rows = await order();
@@ -137,18 +135,18 @@ test("keeps project drop feedback stable and blocks dragging a project into its 
   await expect(
     page
       .locator(`.project-nav-row[data-project-id]`)
-      .filter({ has: page.getByRole("button", { name: parent, exact: true }) }),
+      .filter({ has: page.getByRole("link", { name: parent, exact: true }) }),
   ).toHaveClass(/project-drop-inside/);
   await browserHelpers.dragProjectTo(page)(peer, parent, 0.5);
   await expect(
-    page.locator(".project-nav-row").filter({ has: page.getByRole("button", { name: peer, exact: true }) }),
+    page.locator(".project-nav-row").filter({ has: page.getByRole("link", { name: peer, exact: true }) }),
   ).toHaveCSS("padding-inline-start", "18px");
   await browserHelpers.dragProjectTo(page)(parent, child, 0.5);
   await expect(
-    page.locator(".project-nav-row").filter({ has: page.getByRole("button", { name: parent, exact: true }) }),
+    page.locator(".project-nav-row").filter({ has: page.getByRole("link", { name: parent, exact: true }) }),
   ).toHaveCSS("padding-inline-start", "0px");
   await expect(
-    page.locator(".project-nav-row").filter({ has: page.getByRole("button", { name: child, exact: true }) }),
+    page.locator(".project-nav-row").filter({ has: page.getByRole("link", { name: child, exact: true }) }),
   ).toHaveCSS("padding-inline-start", "18px");
 });
 
@@ -162,9 +160,7 @@ test("supports real mouse dragging of project rows", async ({ page }, testInfo) 
   const rows = async () =>
     page
       .locator(".project-nav-row")
-      .evaluateAll((items) =>
-        items.map((row) => row.querySelector("button.nav-button")?.textContent?.trim()),
-      );
+      .evaluateAll((items) => items.map((row) => row.querySelector("a.nav-button")?.textContent?.trim()));
   await expect
     .poll(async () => {
       const order = await rows();
@@ -194,10 +190,10 @@ test("nests a project with touch dragging in the mobile sidebar", async ({ page 
 
   const sourceRow = page
     .locator(".project-nav-row")
-    .filter({ has: page.getByRole("button", { name: sourceTitle, exact: true }) });
+    .filter({ has: page.getByRole("link", { name: sourceTitle, exact: true }) });
   const targetRow = page
     .locator(".project-nav-row")
-    .filter({ has: page.getByRole("button", { name: targetTitle, exact: true }) });
+    .filter({ has: page.getByRole("link", { name: targetTitle, exact: true }) });
   const sourceHandle = sourceRow.getByRole("button", { name: `Drag project ${sourceTitle}` });
   const sourceId = await sourceRow.getAttribute("data-project-id");
   const targetId = await targetRow.getAttribute("data-project-id");
@@ -287,7 +283,7 @@ test("keeps the shared mobile sidebar consistent and closes it after navigation"
     await expect(
       sidebar
         .locator(".project-nav-row")
-        .filter({ has: page.getByRole("button", { name: projectTitle, exact: true }) })
+        .filter({ has: page.getByRole("link", { name: projectTitle, exact: true }) })
         .getByRole("button", { name: `Drag project ${projectTitle}` }),
     ).toBeVisible();
     await sidebar
@@ -309,7 +305,7 @@ test("shows project archiving controls when project archiving is enabled", async
   await browserHelpers.createProject(page)(projectTitle);
   const projectRow = page
     .locator(".project-nav-row")
-    .filter({ has: page.getByRole("button", { name: projectTitle, exact: true }) });
+    .filter({ has: page.getByRole("link", { name: projectTitle, exact: true }) });
   await projectRow.getByLabel(`Project menu ${projectTitle}`).click();
   await expect(projectRow.getByRole("button", { name: "Archive", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Archived projects", exact: true }).click();

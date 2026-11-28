@@ -132,7 +132,7 @@ test("Dates list tabs show only tasks in their date range", async ({ page }, tes
     await page.goto("/dates");
     await expect(page.getByRole("heading", { name: "Dates" })).toBeVisible();
     const datedTasks = page.getByLabel("Dates tasks");
-    const taskButton = (title: string) => datedTasks.getByRole("button", { name: title, exact: true });
+    const taskButton = (title: string) => datedTasks.getByRole("link", { name: title, exact: true });
     const expectVisible = async (...titles: Array<string>) => {
       for (const title of titles) await expect(taskButton(title)).toBeVisible();
     };

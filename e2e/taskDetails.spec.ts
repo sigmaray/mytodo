@@ -18,6 +18,18 @@ test("creates a task in the browser", async ({ page }, testInfo) => {
   await expect(page.getByText(title)).toBeVisible();
   await expect(page.getByRole("button", { name: `Edit task ${title}` })).toHaveCSS("opacity", "1");
 
+  await page.getByRole("button", { name: `View task ${title}` }).click();
+  const taskDialog = page.getByRole("dialog", { name: `Task details: ${title}` });
+  await taskDialog.getByRole("button", { name: "Add date" }).click();
+  const dateDialog = page.getByRole("dialog", { name: "Add date" });
+  await dateDialog.getByLabel("New date").fill("2026-12-05");
+  await dateDialog.getByRole("button", { name: "Save date" }).click();
+  await expect(page.locator('time[datetime="2026-12-05"]')).toBeVisible();
+  await expect(taskDialog).toBeVisible();
+  await taskDialog.getByRole("button", { name: "Close task details" }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.has("task")).toBe(false);
+  await expect(taskDialog).toBeHidden();
+
   await page.getByRole("button", { name: `Edit task ${title}` }).click();
   await page.getByLabel(`Edit ${title}`).fill(editedTitle);
   await page.getByRole("button", { name: "Save" }).click();
@@ -27,6 +39,30 @@ test("creates a task in the browser", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: `Delete task ${editedTitle}` }).click();
 
   await expect(page.getByText(editedTitle)).not.toBeVisible();
+});
+
+test("keeps the quick edit Location dropdown available until a destination is selected", async ({
+  page,
+}, testInfo) => {
+  const api = createE2eApi(page.request);
+  const projectTitle = `Location picker project ${testInfo.workerIndex}-${Date.now()}`;
+  const project = await api.createProject(projectTitle);
+  const title = `Location picker task ${testInfo.workerIndex}-${Date.now()}`;
+  const task = await api.createTask(title);
+
+  await page.goto("/");
+  const row = page.locator(`.task-row[data-task-id="${task.id}"]`);
+  await row.getByRole("button", { name: `Edit task ${title}` }).click();
+  await expect(row).toHaveAttribute("draggable", "false");
+  const locationPicker = row.getByRole("combobox", { name: `Move ${title} to` });
+  await locationPicker.click();
+  await expect(locationPicker).toBeVisible();
+  await locationPicker.selectOption(`project:${project.id}`);
+  await expect(locationPicker).toHaveValue(`project:${project.id}`);
+  await row.getByRole("button", { name: "Save" }).click();
+
+  await page.getByRole("link", { name: projectTitle, exact: true }).click();
+  await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
 });
 
 test("opens a copied task URL in its project or Inbox", async ({ context, page }, testInfo) => {
@@ -39,7 +75,7 @@ test("opens a copied task URL in its project or Inbox", async ({ context, page }
   const inboxTask = await api.createTask(inboxTaskTitle);
 
   await page.goto(`/?project=${encodeURIComponent(project.id)}`);
-  await page.getByRole("button", { name: projectTaskTitle, exact: true }).click();
+  await page.getByRole("link", { name: projectTaskTitle, exact: true }).click();
   await expect.poll(() => new URL(page.url()).searchParams.get("task")).toBe(projectTask.id);
   await expect.poll(() => new URL(page.url()).searchParams.get("project")).toBe(project.id);
 
@@ -54,7 +90,7 @@ test("opens a copied task URL in its project or Inbox", async ({ context, page }
   await projectTaskPage.close();
 
   await page.goto("/");
-  await page.getByRole("button", { name: inboxTaskTitle, exact: true }).click();
+  await page.getByRole("link", { name: inboxTaskTitle, exact: true }).click();
   await expect.poll(() => new URL(page.url()).searchParams.get("task")).toBe(inboxTask.id);
   await expect(new URL(page.url()).searchParams.get("project")).toBeNull();
 
@@ -93,7 +129,7 @@ test("adapts task details to a small mobile viewport", async ({ page }, testInfo
   await createE2eApi(page.request).createTask(title);
   await page.goto("/");
   await page.setViewportSize({ width: 360, height: 640 });
-  await page.getByRole("button", { name: title, exact: true }).click();
+  await page.getByRole("link", { name: title, exact: true }).click();
 
   const dialog = page.getByRole("dialog", { name: `Task details: ${title}` });
   const bounds = await dialog.boundingBox();
@@ -275,9 +311,7 @@ test("shows truncated descriptions and comment counts in task rows", async ({ pa
   await api.createComment(created.id, "Second row comment");
   await page.goto("/");
 
-  const row = page
-    .locator(".task-row")
-    .filter({ has: page.getByRole("button", { name: title, exact: true }) });
+  const row = page.locator(".task-row").filter({ has: page.getByRole("link", { name: title, exact: true }) });
   const descriptionPreview = row.locator(".task-description-preview");
   await expect(descriptionPreview).toHaveText(description);
   await expect(descriptionPreview).toHaveCSS("text-overflow", "ellipsis");
@@ -286,7 +320,7 @@ test("shows truncated descriptions and comment counts in task rows", async ({ pa
     true,
   );
 
-  await row.getByRole("button", { name: title, exact: true }).click();
+  await row.getByRole("link", { name: title, exact: true }).click();
   const taskDialog = page.getByRole("dialog", { name: `Task details: ${title}` });
   await expect(taskDialog.getByText("First row comment")).toBeVisible();
   await expect(taskDialog.getByText("Second row comment")).toBeVisible();
@@ -298,7 +332,7 @@ test("shows truncated descriptions and comment counts in task rows", async ({ pa
   await expect(firstMarkdownBlock.locator("p").first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await taskDialog.getByRole("button", { name: "Close task details" }).click();
   await expect(row.getByLabel("2 comments")).toContainText("2");
-  await row.getByRole("button", { name: title, exact: true }).click();
+  await row.getByRole("link", { name: title, exact: true }).click();
   const comments = taskDialog.locator(".task-comment");
   const firstComment = comments.filter({ hasText: "First row comment" });
   const firstCommentIndex = await firstComment.evaluate((element) =>
@@ -332,8 +366,9 @@ test("saves comment attachments on submit and serves them through the authentica
   const title = `Attachment comment ${testInfo.workerIndex}-${Date.now()}`;
   await createE2eApi(page.request).createTask(title);
   await page.goto("/");
-  await page.getByRole("button", { name: title, exact: true }).click();
+  await page.getByRole("link", { name: title, exact: true }).click();
   const dialog = page.getByRole("dialog", { name: `Task details: ${title}` });
+  await expect(dialog).toBeVisible();
   await page.evaluate(() => {
     const clipboardFiles = new DataTransfer();
     clipboardFiles.items.add(new File(["Pasted attachment"], "pasted.txt", { type: "text/plain" }));
@@ -354,9 +389,7 @@ test("saves comment attachments on submit and serves them through the authentica
   await expect(attachmentLink).toBeVisible();
   const attachmentPath = await attachmentLink.getAttribute("href");
   expect(attachmentPath).toMatch(/^\/attachments\//);
-  const row = page
-    .locator(".task-row")
-    .filter({ has: page.getByRole("button", { name: title, exact: true }) });
+  const row = page.locator(".task-row").filter({ has: page.getByRole("link", { name: title, exact: true }) });
   await expect(row.getByLabel("Task has attachments")).toBeVisible();
   await dialog.getByRole("button", { name: "Close task details" }).click();
   await page.getByRole("link", { name: "Attachments", exact: true }).click();
@@ -398,7 +431,7 @@ test("adds, suggests, and removes labels with the shared label picker", async ({
   await expect(addTaskDialog.locator(".label-picker-chip")).toContainText("shared");
   await addTaskDialog.getByRole("button", { name: "Add task", exact: true }).click();
 
-  await page.getByRole("button", { name: targetTitle, exact: true }).click();
+  await page.getByRole("link", { name: targetTitle, exact: true }).click();
   const taskDialog = page.getByRole("dialog", { name: `Task details: ${targetTitle}` });
   const labelInput = taskDialog.getByRole("textbox", { name: "Labels" });
   await labelInput.click();

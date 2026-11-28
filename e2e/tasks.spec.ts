@@ -17,7 +17,7 @@ test("shows task context actions in Inbox and projects", async ({ page }, testIn
 
   const inboxRow = page
     .locator(".task-row")
-    .filter({ has: page.getByRole("button", { name: inboxTitle, exact: true }) });
+    .filter({ has: page.getByRole("link", { name: inboxTitle, exact: true }) });
   await inboxRow.click({ button: "right" });
   const inboxMenu = page.getByRole("menu", { name: `Task actions for ${inboxTitle}` });
   await expect(inboxMenu.getByRole("menuitem")).toHaveText(["Open", "Quick edit", "Add subtask", "Delete"]);
@@ -26,10 +26,10 @@ test("shows task context actions in Inbox and projects", async ({ page }, testIn
   await expect(details).toBeVisible();
   await details.getByRole("button", { name: "Close task details" }).click();
 
-  await page.getByRole("button", { name: projectTitle, exact: true }).click();
+  await page.getByRole("link", { name: projectTitle, exact: true }).click();
   const projectRow = page
     .locator(".task-row")
-    .filter({ has: page.getByRole("button", { name: projectTaskTitle, exact: true }) });
+    .filter({ has: page.getByRole("link", { name: projectTaskTitle, exact: true }) });
   await projectRow.click({ button: "right" });
   const projectMenu = page.getByRole("menu", { name: `Task actions for ${projectTaskTitle}` });
   await expect(projectMenu.getByRole("menuitem")).toHaveText(["Open", "Quick edit", "Add subtask", "Delete"]);
@@ -48,16 +48,18 @@ test("Playwright API creates and clears individual data tables", async ({ page }
   });
 
   await page.goto(`/?project=${encodeURIComponent(project.id)}`);
-  await page.getByRole("button", { name: task.title, exact: true }).click();
+  await page.getByRole("link", { name: task.title, exact: true }).click();
   const dialog = page.getByRole("dialog", { name: `Task details: ${task.title}` });
   await expect(dialog.getByText("Seeded comment")).toBeVisible();
   await expect(dialog.getByRole("link", { name: /seed.txt/ })).toBeVisible();
   expect(attachment.attachment.size).toBe(Buffer.byteLength("seed data"));
 
   expect((await api.clearTable("task_comments")).deleted).toBe(2);
+  await dialog.getByRole("button", { name: "Close task details" }).click();
+  await expect(page).not.toHaveURL(/task=/);
   await page.reload();
-  await expect(page.getByRole("button", { name: task.title, exact: true })).toBeVisible();
-  await page.getByRole("button", { name: task.title, exact: true }).click();
+  await expect(page.getByRole("link", { name: task.title, exact: true })).toBeVisible();
+  await page.getByRole("link", { name: task.title, exact: true }).click();
   await expect(
     page.getByRole("dialog", { name: `Task details: ${task.title}` }).locator(".task-comment"),
   ).toHaveCount(0);
@@ -164,17 +166,17 @@ test("moves a selected task group to a project with drag and drop", async ({ pag
   await page.goto("/");
 
   await page.getByRole("button", { name: "Inbox", exact: true }).click();
-  const sourceTitleButton = page.getByRole("button", { name: sourceTitle, exact: true });
+  const sourceTitleButton = page.getByRole("link", { name: sourceTitle, exact: true });
   const titlePositionBefore = await sourceTitleButton.boundingBox();
   const selectTasksButton = page.getByRole("button", { name: "Select tasks" });
   await expect(selectTasksButton).toHaveClass(/btn-outline-secondary/);
   await expect(selectTasksButton.locator("svg")).toBeVisible();
   await selectTasksButton.click();
   await sourceTitleButton.click();
-  await page.getByRole("button", { name: secondTitle, exact: true }).click();
+  await page.getByRole("link", { name: secondTitle, exact: true }).click();
   const sourceRow = page
     .locator(".task-row")
-    .filter({ has: page.getByRole("button", { name: sourceTitle, exact: true }) });
+    .filter({ has: page.getByRole("link", { name: sourceTitle, exact: true }) });
   const titlePositionAfter = await sourceTitleButton.boundingBox();
   expect(titlePositionBefore?.x).toBe(titlePositionAfter?.x);
   expect(
@@ -186,15 +188,15 @@ test("moves a selected task group to a project with drag and drop", async ({ pag
   await sourceRow.dragTo(
     page
       .locator(".project-nav-row")
-      .filter({ has: page.getByRole("button", { name: projectTitle, exact: true }) })
-      .getByRole("button", { name: projectTitle, exact: true }),
+      .filter({ has: page.getByRole("link", { name: projectTitle, exact: true }) })
+      .getByRole("link", { name: projectTitle, exact: true }),
   );
 
-  await expect(page.getByRole("button", { name: sourceTitle, exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: secondTitle, exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: projectTitle, exact: true }).click();
-  await expect(page.getByRole("button", { name: sourceTitle, exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: secondTitle, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: sourceTitle, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: secondTitle, exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: projectTitle, exact: true }).click();
+  await expect(page.getByRole("link", { name: sourceTitle, exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: secondTitle, exact: true })).toBeVisible();
 });
 
 test("reorders root tasks up and down by one position inside a project", async ({ page }, testInfo) => {
@@ -224,10 +226,10 @@ test("reorders root tasks up and down by one position inside a project", async (
 
   const sourceRow = page
     .locator(".task-row")
-    .filter({ has: page.getByRole("button", { name: sourceTitle, exact: true }) });
+    .filter({ has: page.getByRole("link", { name: sourceTitle, exact: true }) });
   const targetRow = page
     .locator(".task-row")
-    .filter({ has: page.getByRole("button", { name: targetTitle, exact: true }) });
+    .filter({ has: page.getByRole("link", { name: targetTitle, exact: true }) });
   await sourceRow.dragTo(targetRow, { targetPosition: { x: 80, y: 3 } });
 
   await expect
@@ -237,7 +239,9 @@ test("reorders root tasks up and down by one position inside a project", async (
     })
     .toBe(true);
 
-  await sourceRow.dragTo(targetRow, { targetPosition: { x: 80, y: 36 } });
+  const targetBounds = await targetRow.boundingBox();
+  if (targetBounds === null) throw new Error("Task target row is not visible");
+  await sourceRow.dragTo(targetRow, { targetPosition: { x: 80, y: targetBounds.height * 0.9 } });
   await expect.poll(order).toEqual([targetTitle, sourceTitle, nextTitle]);
   await page.reload();
   await expect
@@ -252,9 +256,7 @@ test("toggles task selection with S in any layout and exits with Escape", async 
   const title = `Selection shortcut ${testInfo.workerIndex}-${Date.now()}`;
   await createE2eApi(page.request).createTask(title);
   await page.goto("/");
-  const row = page
-    .locator(".task-row")
-    .filter({ has: page.getByRole("button", { name: title, exact: true }) });
+  const row = page.locator(".task-row").filter({ has: page.getByRole("link", { name: title, exact: true }) });
   await expect(row).toBeVisible();
 
   await page.evaluate(() =>
