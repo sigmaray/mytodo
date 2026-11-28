@@ -126,7 +126,8 @@ test("creates projects, sections, subtasks, and exports markdown", async ({ cont
   await markdownPreview.getByRole("button", { name: "Copy markdown" }).click();
   await expect(markdownPreview.getByRole("status")).toHaveText("Markdown copied");
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(projectMarkdown);
-  await page.getByRole("button", { name: "Close" }).click();
+  await page.keyboard.press("Escape");
+  await expect(markdownPreview).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Export options" })).toBeVisible();
   await page.getByRole("button", { name: "Preview JSON" }).click();
   const jsonPreview = page.getByRole("dialog", { name: "JSON preview" });

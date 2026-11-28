@@ -204,6 +204,8 @@ export const TaskAppOverlays = ({
             onKeyDown={(event) => {
               if (event.key === "Escape") {
                 /** Closing the preview releases the current dialog from the focus manager. */
+                event.preventDefault();
+                event.stopPropagation();
                 setMarkdownModal(null);
               }
             }}
@@ -264,9 +266,9 @@ export const TaskAppOverlays = ({
           aria-label="Export options"
           onKeyDown={(event) => {
             if (event.key === "Escape") {
-              /** Escape closes the options list without changing the open preview. */
+              /** Keep Escape in the topmost preview; the export options close on the next press. */
               event.preventDefault();
-              setScopeExportOpen(false);
+              if (markdownModal === null) setScopeExportOpen(false);
             }
           }}
         >

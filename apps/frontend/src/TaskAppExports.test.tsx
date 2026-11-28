@@ -201,10 +201,11 @@ describe("TaskApp", () => {
     expect(
       await within(screen.getByRole("dialog", { name: "Markdown preview" })).findByRole("status"),
     ).toHaveTextContent("Markdown copied");
-    fireEvent.keyDown(screen.getByRole("dialog", { name: "Markdown preview" }), { key: "Escape" });
+    await userEvent.keyboard("{Escape}");
     expect(screen.queryByRole("dialog", { name: "Markdown preview" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Export options" })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Close export options" }));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Export options" })).not.toBeInTheDocument();
   });
 
   it("previews JSON scoped to the currently open project with its complete task data", async () => {
