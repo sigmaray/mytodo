@@ -90,7 +90,9 @@ export const createApp = (
 
   app.use("*", cors());
 
-  registerOpenApiRoutes(app);
+  const documentationEnabled =
+    options.mode === undefined || options.mode === "development" || options.mode === "test";
+  if (documentationEnabled) registerOpenApiRoutes(app);
 
   app.use("*", async (context, next) => {
     /** Public authentication routes and preflight requests do not require an active session. */

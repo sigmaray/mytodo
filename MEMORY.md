@@ -1,5 +1,10 @@
 # Project Memory
 
+## 2026-11-28 — Отключать API документацию в production
+
+- `/docs` и `/openapi.json` регистрируются только при `mode` development/test (неуказанный mode сохраняет dev default); в production оба адреса отвечают 404. Добавлены backend проверки для development, test и production.
+- Проверки прошли: backend 39 тестов, lint, format:check, build, `git diff --check`.
+
 ## 2026-11-28 — Документировать Playwright helper API
 
 - `/api/playwright/reset`, `/api/playwright/tables/{table}` и `/api/playwright/entities/{entity}` включены в OpenAPI; полнота теперь исключает только GET `/docs` и `/openapi.json`.

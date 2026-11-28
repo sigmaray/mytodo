@@ -5,6 +5,22 @@ import { cleanupTestResources, createTestAgent } from "./appTestUtils";
 afterEach(cleanupTestResources);
 
 describe("API documentation", () => {
+  it.each(["development", "test"])("serves documentation in %s mode", async (mode) => {
+    const app = createApp(undefined, { mode });
+    const specification = await app.request("/openapi.json");
+    const documentation = await app.request("/docs");
+
+    expect(specification.status).toBe(200);
+    expect(documentation.status).toBe(200);
+  });
+
+  it("does not serve documentation in production mode", async () => {
+    const app = createApp(undefined, { mode: "production" });
+
+    expect((await app.request("/openapi.json")).status).toBe(404);
+    expect((await app.request("/docs")).status).toBe(404);
+  });
+
   it("serves an OpenAPI document and Swagger UI without authentication", async () => {
     const agent = await createTestAgent();
     const specification = await agent.get("/openapi.json").expect(200);
