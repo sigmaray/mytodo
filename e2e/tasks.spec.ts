@@ -35,6 +35,41 @@ test("shows task context actions in Inbox and projects", async ({ page }, testIn
   await expect(projectMenu.getByRole("menuitem")).toHaveText(["Open", "Quick edit", "Add subtask", "Delete"]);
 });
 
+test("keeps the bulk move destination menu open and selectable", async ({ page }, testInfo) => {
+  const suffix = `${testInfo.workerIndex}-${Date.now()}`;
+  const projectTitle = `Bulk move project ${suffix}`;
+  const taskTitle = `Bulk move task ${suffix}`;
+  const api = createE2eApi(page.request);
+  await api.createProject(projectTitle);
+  await api.createTask(taskTitle);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Select tasks" }).click();
+
+  const row = page
+    .locator(".task-row")
+    .filter({ has: page.getByRole("link", { name: taskTitle, exact: true }) });
+  await row.click();
+  await page
+    .getByRole("group", { name: "Selected task actions" })
+    .getByRole("button", { name: "Move selected tasks" })
+    .first()
+    .click();
+
+  const dialog = page.getByRole("dialog", { name: "Move selected tasks" });
+  const picker = dialog.getByRole("combobox", { name: "Move selected tasks to" });
+  await expect(picker).toHaveCSS("justify-content", "space-between");
+  await picker.click();
+  const options = dialog.getByRole("listbox", { name: "Available destinations" });
+  await expect(options).toBeVisible();
+  await options.getByRole("option", { name: projectTitle }).click();
+  await expect(picker).toContainText(projectTitle);
+  await expect(options).toBeHidden();
+  await dialog.getByRole("button", { name: "Move selected tasks" }).click();
+
+  await page.getByRole("link", { name: projectTitle, exact: true }).click();
+  await expect(page.getByRole("link", { name: taskTitle, exact: true })).toBeVisible();
+});
+
 test("Playwright API creates and clears individual data tables", async ({ page }, testInfo) => {
   const api = createE2eApi(page.request);
   const project = await api.createProject(`API project ${testInfo.workerIndex}-${Date.now()}`);

@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { ClipboardCopy, Eye, X } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import { copyText, createPlacementOptions } from "../taskAppUtils";
+import { PlacementPicker } from "./PlacementPicker";
 
 /**
  * Data for the open Markdown or JSON preview.
@@ -148,25 +149,22 @@ export const TaskAppOverlays = ({
             Move {selectedRootTasks.length} selected {selectedRootTasks.length === 1 ? "task" : "tasks"}
           </h2>
           <label htmlFor="selected-task-placement">Project, section, or Inbox</label>
-          <select
+          <PlacementPicker
+            ariaLabel="Move selected tasks to"
+            optionsLabel="Available destinations"
             id="selected-task-placement"
-            aria-label="Move selected tasks to"
             value={selectedMovePlacement}
-            onChange={(event) => setSelectedMovePlacement(event.target.value)}
-          >
-            {createPlacementOptions(
+            onChange={setSelectedMovePlacement}
+            className="selection-move-picker"
+            options={createPlacementOptions(
               activeProjects,
               allSections.filter(
                 (section) =>
                   section.projectId === null ||
                   activeProjects.some((project) => project.id === section.projectId),
               ),
-            ).map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            )}
+          />
           <div>
             <button type="button" onClick={() => setSelectedMoveOpen(false)}>
               Cancel

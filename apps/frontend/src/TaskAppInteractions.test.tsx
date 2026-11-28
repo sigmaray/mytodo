@@ -512,10 +512,8 @@ describe("TaskApp", () => {
     await userEvent.click(screen.getByRole("link", { name: "Parent" }));
     await userEvent.click(screen.getAllByRole("button", { name: "Move selected tasks" })[0]!);
     const dialog = screen.getByRole("dialog", { name: "Move selected tasks" });
-    await userEvent.selectOptions(
-      within(dialog).getByLabelText("Move selected tasks to"),
-      "project:project-1",
-    );
+    await userEvent.click(within(dialog).getByRole("combobox", { name: "Move selected tasks to" }));
+    await userEvent.click(within(dialog).getByRole("option", { name: "Roadmap" }));
     await userEvent.click(within(dialog).getByRole("button", { name: "Move selected tasks" }));
 
     await waitFor(() => expect(moveTask).toHaveBeenCalledTimes(1));

@@ -1,16 +1,6 @@
 import type { TaskId, TaskNode } from "@todoist-clone/domain";
 import clsx from "clsx";
-import {
-  CalendarDays,
-  ChevronDown,
-  Edit3,
-  Eye,
-  GripVertical,
-  MessageSquare,
-  Paperclip,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { CalendarDays, Edit3, Eye, GripVertical, MessageSquare, Paperclip, Plus, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import type {
   DragEvent,
@@ -19,10 +9,10 @@ import type {
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
-import { useEffect, useRef, useState } from "react";
 import { isTaskDueToday, taskDueDateTone } from "../dateUtils";
 import { taskDetailsUrl } from "../taskAppUtils";
 import type { PlacementOption } from "../taskAppUtils";
+import { PlacementPicker } from "./PlacementPicker";
 import { AutoGrowTextarea } from "./TaskFormFields";
 
 /**
@@ -43,101 +33,6 @@ export type ActiveDragTarget = {
   taskId: TaskId;
 
   placement: DragPlacement;
-};
-
-/** Props for the quick edit destination picker.
- * @property {string} taskTitle - Task name used in the accessible label.
- * @property {string} value - Currently selected destination value.
- * @property {Array<PlacementOption>} options - Available destinations.
- * @property {(value: string) => void} onChange - Updates the selected destination.
- */
-type QuickEditLocationPickerProps = {
-  taskTitle: string;
-  value: string;
-  options: Array<PlacementOption>;
-  onChange: (value: string) => void;
-};
-
-/** Renders a controlled destination menu that remains open after the mouse is released.
- * @param {QuickEditLocationPickerProps} props Picker label, selection, and destination options.
- * @returns {ReactElement} The location trigger and its optional listbox.
- */
-const QuickEditLocationPicker = ({
-  taskTitle,
-  value,
-  options,
-  onChange,
-}: QuickEditLocationPickerProps): ReactElement => {
-  const [isOpen, setIsOpen] = useState(false);
-  const pickerRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const selectedOption = options.find((option) => option.value === value);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const closeOnOutsidePointer = (event: globalThis.PointerEvent) => {
-      if (event.target instanceof Node && !pickerRef.current?.contains(event.target)) setIsOpen(false);
-    };
-    const closeOnEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", closeOnOutsidePointer);
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.removeEventListener("pointerdown", closeOnOutsidePointer);
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [isOpen]);
-
-  return (
-    <div className="quick-edit-location" ref={pickerRef}>
-      <button
-        ref={triggerRef}
-        type="button"
-        className="quick-edit-location-trigger"
-        role="combobox"
-        aria-label={`Move ${taskTitle} to`}
-        aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen((open) => !open)}
-      >
-        <span>{selectedOption?.label ?? "Select location"}</span>
-        <ChevronDown size={14} aria-hidden="true" />
-      </button>
-      {isOpen ? (
-        <div className="quick-edit-location-options" role="listbox" aria-label={`Location for ${taskTitle}`}>
-          {options.map((option) => (
-            <div
-              key={option.value}
-              tabIndex={0}
-              style={{ paddingLeft: `${9 + option.indentLevel * 16}px`, textAlign: "left" }}
-              role="option"
-              aria-selected={option.value === value}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  onChange(option.value);
-                  setIsOpen(false);
-                  triggerRef.current?.focus();
-                }
-              }}
-              onClick={(event) => {
-                event.preventDefault();
-                onChange(option.value);
-                setIsOpen(false);
-                triggerRef.current?.focus();
-              }}
-            >
-              {option.label}
-            </div>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
 };
 
 /**
@@ -331,11 +226,13 @@ export const renderTaskNodes = (
               </label>
               <label>
                 Location
-                <QuickEditLocationPicker
-                  taskTitle={task.title}
+                <PlacementPicker
+                  ariaLabel={`Move ${task.title} to`}
+                  optionsLabel={`Location for ${task.title}`}
                   value={actions.editPlacement}
                   options={actions.placementOptions}
                   onChange={actions.setEditPlacement}
+                  className="quick-edit-location"
                 />
               </label>
               <div className="edit-panel-actions">

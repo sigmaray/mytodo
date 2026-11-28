@@ -502,7 +502,8 @@ h1 {
 .selection-move-backdrop { position: fixed; z-index: 2500; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(30 25 22 / .34); }
 .selection-move-dialog { display: grid; width: min(100%, 430px); gap: 12px; padding: 22px; border: 1px solid #e5ded7; border-radius: 14px; background: #fff; box-shadow: 0 20px 50px rgb(34 31 31 / .2); }
 .selection-move-dialog h2 { margin: 0; font-size: 1.2rem; }
-.selection-move-dialog select { min-height: 42px; padding: 8px 10px; border: 1px solid #cfc6be; border-radius: 7px; background: #fff; }
+.selection-move-dialog .selection-move-picker { width: 100%; }
+.selection-move-dialog .selection-move-picker .placement-picker-trigger { min-height: 42px; border: 1px solid #cfc6be; border-radius: 7px; padding: 8px 10px; background: #fff; }
 .selection-move-dialog > div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .selection-move-dialog > div button { min-height: 38px; padding: 7px 12px; border: 1px solid #d9cec5; border-radius: 7px; background: #fff; }
 .selection-move-dialog > div button.btn-primary { border-color: #b44d2b; background: #b44d2b; color: #fff; }
@@ -674,15 +675,15 @@ h1 {
   font-size: 0.85rem;
 }
 
-.quick-edit-location { position: relative; min-width: 0; }
-.quick-edit-location-trigger { display: flex; width: 100%; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
-.quick-edit-location-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.edit-panel .quick-edit-location-trigger { justify-content: space-between; text-align: left; }
-.quick-edit-location-options { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: grid; width: max(100%, min(360px, calc(100vw - 32px))); max-width: calc(100vw - 32px); max-height: 240px; overflow: auto; padding: 4px; border: 1px solid #d7d0ca; border-radius: 8px; background: #fff; box-shadow: 0 8px 24px #221f1f24; }
-.quick-edit-location-options [role="option"] { display: block; width: 100%; padding: 7px 9px; color: inherit; text-align: left; white-space: normal; cursor: pointer; }
-.quick-edit-location-options [role="option"][aria-selected="true"] { color: #a5362a; background: #f7eeeb; }
-.quick-edit-location-options [role="option"]:hover,
-.quick-edit-location-options [role="option"]:focus-visible { background: #f2f1f0; outline: none; }
+.placement-picker { position: relative; min-width: 0; }
+.placement-picker-trigger { display: flex; width: 100%; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+.placement-picker-trigger > span { overflow: hidden; margin-right: auto; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.edit-panel .placement-picker-trigger { justify-content: space-between; text-align: left; }
+.placement-picker-options { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: grid; width: max(100%, min(360px, calc(100vw - 32px))); max-width: calc(100vw - 32px); max-height: 240px; overflow: auto; padding: 4px; border: 1px solid #d7d0ca; border-radius: 8px; background: #fff; box-shadow: 0 8px 24px #221f1f24; }
+.placement-picker-options [role="option"] { display: block; width: 100%; padding: 7px 9px; color: inherit; text-align: left; white-space: normal; cursor: pointer; }
+.placement-picker-options [role="option"][aria-selected="true"] { color: #a5362a; background: #f7eeeb; }
+.placement-picker-options [role="option"]:hover,
+.placement-picker-options [role="option"]:focus-visible { background: #f2f1f0; outline: none; }
 
 .edit-panel input,
 .edit-panel textarea,
