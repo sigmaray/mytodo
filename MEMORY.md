@@ -1426,3 +1426,8 @@ Verification:
 
 - Removed inline “Fields in this object” lists where parameter fields were already documented with JSDoc `@param` tags. Extracted the admin user draft fields into a `UserDraft` JSDoc typedef.
 - `pnpm format:check`, `pnpm lint`, `pnpm build`, and `git diff --check` passed. Tests were not run.
+
+## 2026-11-28 — Удалить лишний файл из backend db
+
+- Удалён `apps/backend/src/db/Untitled`: файл содержал только `post`, ссылок на него в репозитории не найдено.
+- Функциональный код не менялся; тесты и проверки не запускались.
