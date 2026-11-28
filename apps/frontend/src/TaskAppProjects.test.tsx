@@ -123,6 +123,36 @@ describe("TaskApp", () => {
     expect(await screen.findByRole("heading", { name: "Launch plan" })).toBeInTheDocument();
   });
 
+  it("saves project descriptions with Ctrl+Enter and renders their Markdown", async () => {
+    const updateProject = vi.fn(
+      async (id: string, patch: { title?: string; description?: string }): Promise<Project> =>
+        project({ id, title: "Roadmap", description: patch.description ?? "" }),
+    );
+    window.history.replaceState({}, "", "/?project=project-1");
+    renderApp({
+      ...baseApi([]),
+      listProjects: async () => [project({ id: "project-1", title: "Roadmap", description: "**Old**" })],
+      updateProject,
+    });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit description" }));
+    const descriptionInput = screen.getByLabelText("Scope description");
+    expect(screen.getByText("Press Ctrl+Enter to save.")).toBeInTheDocument();
+    await userEvent.clear(descriptionInput);
+    await userEvent.type(descriptionInput, "## Plan{Enter}**Ship** with *care*");
+    await userEvent.keyboard("{Control>}{Enter}{/Control}");
+
+    await waitFor(() =>
+      expect(updateProject).toHaveBeenCalledWith("project-1", {
+        id: "project-1",
+        description: "## Plan\n**Ship** with *care*",
+      }),
+    );
+    expect(await screen.findByRole("heading", { name: "Plan" })).toBeInTheDocument();
+    expect(screen.getByText("Ship")).toHaveProperty("tagName", "STRONG");
+    expect(screen.getByText("care")).toHaveProperty("tagName", "EM");
+  });
+
   it("saves, edits, and removes the Inbox description", async () => {
     let description = "";
     renderApp({

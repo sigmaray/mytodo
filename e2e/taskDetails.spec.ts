@@ -212,7 +212,7 @@ test("shows truncated descriptions and comment counts in task rows", async ({ pa
   const api = createE2eApi(page.request);
   const created = await api.createTask(title);
   await api.updateTask(created.id, { description });
-  await api.createComment(created.id, "First row comment");
+  await api.createComment(created.id, "First row comment\nSecond paragraph");
   await api.createComment(created.id, "Second row comment");
   await page.goto("/");
 
@@ -232,6 +232,11 @@ test("shows truncated descriptions and comment counts in task rows", async ({ pa
   await expect(taskDialog.getByText("First row comment")).toBeVisible();
   await expect(taskDialog.getByText("Second row comment")).toBeVisible();
   await expect(taskDialog.locator(".comment-markdown").first()).toHaveCSS("text-align", "left");
+  const firstMarkdownBlock = taskDialog.locator(".task-comment").first().locator(".comment-markdown");
+  await expect(firstMarkdownBlock.locator("p")).toHaveCount(2);
+  await expect(firstMarkdownBlock).toHaveCSS("background-color", "rgb(248, 247, 245)");
+  await expect(firstMarkdownBlock.locator("p").first()).toHaveCSS("display", "block");
+  await expect(firstMarkdownBlock.locator("p").first()).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await taskDialog.getByRole("button", { name: "Close task details" }).click();
   await expect(row.getByLabel("2 comments")).toContainText("2");
   await row.getByRole("button", { name: title, exact: true }).click();
@@ -244,8 +249,11 @@ test("shows truncated descriptions and comment counts in task rows", async ({ pa
   await firstComment.getByRole("button", { name: "Edit", exact: true }).click();
   const commentEditor = firstCommentAtIndex.locator("textarea");
   await expect(commentEditor).toBeFocused();
-  await expect(commentEditor).toHaveJSProperty("selectionStart", "First row comment".length);
-  await expect(commentEditor).toHaveJSProperty("selectionEnd", "First row comment".length);
+  await expect(commentEditor).toHaveJSProperty(
+    "selectionStart",
+    "First row comment\nSecond paragraph".length,
+  );
+  await expect(commentEditor).toHaveJSProperty("selectionEnd", "First row comment\nSecond paragraph".length);
   await commentEditor.fill("Edited first comment");
   await firstCommentAtIndex.getByRole("button", { name: "Save comment" }).click();
   const editedComment = comments.locator(".comment-markdown").filter({ hasText: "Edited first comment" });

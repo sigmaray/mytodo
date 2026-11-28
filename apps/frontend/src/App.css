@@ -221,7 +221,6 @@ textarea {
 .details-subtask-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .details-subtask-add { display: flex; align-items: flex-start; gap: 8px; }
 .details-subtask-add .auto-grow-textarea { flex: 1 1 auto; min-width: 0; }
-.task-comments p { display: grid; margin: 0; padding: 8px; background: #f8f7f5; }
 .task-comments small { color: #706861; }
 .archived-project { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eee9e5; }
 .archived-project div { display: flex; gap: 8px; }
@@ -1972,6 +1971,7 @@ body {
 .scope-description, .scope-description-editor { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid #e8e2dd; border-radius: 9px; background: #fbfaf9; }
 .scope-description > div, .scope-description > div > div, .scope-description-editor > div { display: flex; align-items: center; gap: 8px; }
 .scope-description > div { justify-content: space-between; }
+.scope-description > .comment-markdown { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .scope-description h2, .scope-description-editor h2 { margin: 0; color: #5d5650; font-size: 1rem; font-weight: 650; }
 .scope-description p { margin: 0; color: #514b46; white-space: pre-wrap; }
 .scope-description button, .scope-description-editor button { display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: 5px; padding: 5px 8px; color: #625a54; background: #f1eeeb; cursor: pointer; }
@@ -2455,6 +2455,8 @@ body {
 }
 .comment-markdown { width: 100%; text-align: left; }
 .comment-markdown p { margin: 0.25rem 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.task-comments .comment-markdown { padding: 8px; border-radius: 6px; background: #f8f7f5; }
+.task-comments .comment-markdown p { display: block; margin: 0; padding: 0; background: transparent; }
 .comment-markdown h4 { margin: 0.5rem 0 0.25rem; font-size: 1rem; font-weight: 650; }
 .comment-markdown code { padding: 0.1rem 0.25rem; border-radius: 4px; background: #f1efec; }
 .comment-markdown-list-item { margin: 0.15rem 0 0.15rem 0.6rem; }

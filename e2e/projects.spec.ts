@@ -20,6 +20,24 @@ test("renames the current project inline from its heading", async ({ page }, tes
   await expect(page.getByRole("button", { name: renamedTitle, exact: true })).toBeVisible();
 });
 
+test("saves project description Markdown with Ctrl+Enter", async ({ page }, testInfo) => {
+  const projectTitle = `Markdown description ${testInfo.workerIndex}-${Date.now()}`;
+  await page.goto("/");
+  await browserHelpers.createProject(page)(projectTitle);
+
+  await page.getByRole("button", { name: "Add description" }).click();
+  const description = page.getByLabel("Scope description");
+  await expect(page.getByText("Press Ctrl+Enter to save.")).toBeVisible();
+  await description.fill("## Project notes\n**Ship** with *care*\nNext paragraph");
+  await description.press("Control+Enter");
+
+  await expect(page.getByRole("heading", { name: "Project notes" })).toBeVisible();
+  await expect(page.locator(".scope-description strong")).toHaveText("Ship");
+  await expect(page.locator(".scope-description em")).toHaveText("care");
+  await expect(page.locator(".scope-description .comment-markdown")).toHaveCSS("display", "grid");
+  await expect(page.locator(".scope-description .comment-markdown p")).toHaveCount(2);
+});
+
 test("creates subprojects and drags projects into and out of a parent", async ({ page }, testInfo) => {
   const suffix = `${Date.now()}-${testInfo.workerIndex}`;
   const root = `Root ${suffix}`;

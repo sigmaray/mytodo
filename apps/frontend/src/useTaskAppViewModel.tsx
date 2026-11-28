@@ -7,6 +7,7 @@ import { useEffect } from "react";
 import { toast } from "react-toastify";
 import type { ApplicationApi } from "./api";
 import { AutoGrowTextarea, buildCalendarDays, calendarMonthLabel } from "./components/TaskFormFields";
+import { renderCommentMarkdown } from "./components/CommentAttachment";
 import { toLocalIsoDate } from "./dateUtils";
 import { inboxDescriptionQueryKey, taskQueryKey } from "./queryKeys";
 import {
@@ -186,12 +187,18 @@ export const useTaskAppViewModel = ({
         value={scopeDescriptionDraft}
         onChange={setScopeDescriptionDraft}
         onKeyDown={(event) => {
+          if (targetProjectId !== null && event.key === "Enter" && event.ctrlKey) {
+            event.preventDefault();
+            void saveScopeDescription();
+            return;
+          }
           if (event.key === "Escape") {
             event.preventDefault();
             setEditingScopeDescription(false);
           }
         }}
       />
+      {targetProjectId !== null ? <small>Press Ctrl+Enter to save.</small> : null}
       <div>
         <button type="button" className="btn-primary" onClick={() => void saveScopeDescription()}>
           Save
@@ -221,7 +228,11 @@ export const useTaskAppViewModel = ({
           </button>
         </div>
       </div>
-      <p>{currentScopeDescription}</p>
+      {targetProjectId === null ? (
+        <p>{currentScopeDescription}</p>
+      ) : (
+        <div className="comment-markdown">{renderCommentMarkdown(currentScopeDescription)}</div>
+      )}
     </section>
   ) : (
     <button type="button" className="add-description-trigger" onClick={startScopeDescriptionEdit}>
