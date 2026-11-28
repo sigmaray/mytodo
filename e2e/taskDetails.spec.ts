@@ -55,6 +55,8 @@ test("keeps the quick edit Location dropdown available until a destination is se
   await row.getByRole("button", { name: `Edit task ${title}` }).click();
   await expect(row).toHaveAttribute("draggable", "false");
   const locationPicker = row.getByRole("combobox", { name: `Move ${title} to` });
+  await expect(locationPicker).toHaveCSS("justify-content", "space-between");
+  await expect(locationPicker.locator("span")).toHaveCSS("text-align", "left");
   const bounds = await locationPicker.boundingBox();
   if (bounds === null) throw new Error("Location picker must be visible before opening");
   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
@@ -64,6 +66,11 @@ test("keeps the quick edit Location dropdown available until a destination is se
   await page.mouse.up();
   await expect(locations).toBeVisible();
   await expect(locationPicker).toBeFocused();
+  const pickerBounds = await locationPicker.boundingBox();
+  const menuBounds = await locations.boundingBox();
+  if (pickerBounds === null || menuBounds === null) throw new Error("Location picker menu must be visible");
+  expect(menuBounds.width).toBeGreaterThan(pickerBounds.width);
+  expect(menuBounds.width).toBeLessThanOrEqual((await page.evaluate(() => window.innerWidth)) - 32);
   await expect(row.getByRole("button", { name: "Save" })).toBeVisible();
   await locations.getByRole("option", { name: projectTitle }).click();
   await expect(locationPicker).toContainText(projectTitle);
