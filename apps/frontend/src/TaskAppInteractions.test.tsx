@@ -123,6 +123,45 @@ describe("TaskApp", () => {
     expect(within(row).getByLabelText("2 comments")).toHaveTextContent("2");
   });
 
+  it("saves an edited comment and exits edit mode with Ctrl+Enter", async () => {
+    let savedTask = task({
+      id: "task-1",
+      title: "Plan release",
+      comments: [{ id: "comment-1", body: "Original comment", createdAt: "2026-01-01T00:00:00.000Z" }],
+    });
+    const updateTask = vi.fn(
+      async (id: string, patch: Parameters<ApplicationApi["updateTask"]>[1]): Promise<Task> => {
+        savedTask = task({ ...savedTask, id, comments: savedComments(patch.comments) });
+        return savedTask;
+      },
+    );
+    renderApp({
+      ...baseApi([savedTask]),
+      listTasks: async () => [savedTask],
+      updateTask,
+    });
+
+    await userEvent.click(await screen.findByRole("link", { name: "Plan release" }));
+    const dialog = screen.getByRole("dialog", { name: "Task details: Plan release" });
+    const comment = within(dialog).getByRole("article");
+    await userEvent.click(within(comment).getByRole("button", { name: "Edit" }));
+    const editor = within(comment).getByRole("textbox", { name: "Edit comment comment-1" });
+    await userEvent.clear(editor);
+    await userEvent.type(editor, "Updated comment");
+    fireEvent.keyDown(editor, { key: "Enter", ctrlKey: true });
+
+    await waitFor(() =>
+      expect(updateTask).toHaveBeenCalledWith(
+        "task-1",
+        expect.objectContaining({ comments: [expect.objectContaining({ body: "Updated comment" })] }),
+      ),
+    );
+    expect(await within(comment).findByText("Updated comment")).toBeInTheDocument();
+    expect(
+      within(comment).queryByRole("textbox", { name: "Edit comment comment-1" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("shows icon-only row actions and opens task details from the view button", async () => {
     renderApp(baseApi([task({ id: "task-1", title: "Plan release" })]));
 

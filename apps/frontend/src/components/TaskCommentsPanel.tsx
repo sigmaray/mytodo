@@ -88,6 +88,19 @@ export const TaskCommentsPanel = ({ task, ...props }: TaskCommentsPanelProps) =>
   } = props;
   const _selectedDetailsTask = task;
   const queryClient = useQueryClient();
+  /** Saves the edited comment and closes its inline editor.
+   * @param commentId ID of the comment to update.
+   * @returns No value.
+   */
+  const saveEditedComment = async (commentId: string): Promise<void> => {
+    const comments = task.comments.map((comment) =>
+      comment.id === commentId ? { ...comment, body: editingCommentBody.trim() } : comment,
+    );
+    await api.updateTask(task.id, { comments });
+    setEditingCommentId(null);
+    await queryClient.invalidateQueries({ queryKey: taskQueryKey });
+  };
+
   return (
     <section
       className={`task-comments task-details-optional${task.comments.length === 0 && !showMobileComments ? " task-details-optional-hidden" : ""}`}
@@ -112,7 +125,15 @@ export const TaskCommentsPanel = ({ task, ...props }: TaskCommentsPanelProps) =>
                 ariaLabel={`Edit comment ${comment.id}`}
                 value={editingCommentBody}
                 onChange={setEditingCommentBody}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && event.ctrlKey) {
+                    /** Save instead of inserting a newline when the shortcut is pressed. */
+                    event.preventDefault();
+                    void saveEditedComment(comment.id);
+                  }
+                }}
               />
+              <small className="editor-hint">Press Ctrl+Enter to save.</small>
               {attachmentsEnabled
                 ? comment.attachments?.map((attachment) => (
                     <CommentAttachment
@@ -126,15 +147,7 @@ export const TaskCommentsPanel = ({ task, ...props }: TaskCommentsPanelProps) =>
                 <button
                   type="button"
                   className="btn-primary"
-                  onClick={async () => {
-                    /** Save the full comment list while changing only the selected comment text. */
-                    const comments = task.comments.map((item) =>
-                      item.id === comment.id ? { ...item, body: editingCommentBody.trim() } : item,
-                    );
-                    await api.updateTask(task.id, { comments });
-                    setEditingCommentId(null);
-                    await queryClient.invalidateQueries({ queryKey: taskQueryKey });
-                  }}
+                  onClick={() => void saveEditedComment(comment.id)}
                 >
                   Save comment
                 </button>

@@ -145,9 +145,11 @@ test("edits task details and copies all Markdown", async ({ context, page }) => 
   await expect(page.getByRole("dialog", { name: `Task details: ${title}` })).toBeVisible();
   const comment = page.locator(".task-comment");
   await comment.getByRole("button", { name: "Edit", exact: true }).click();
-  await comment.locator("textarea").fill("Edited comment");
-  await comment.getByRole("button", { name: "Save comment" }).click();
+  const editedCommentEditor = comment.locator("textarea");
+  await editedCommentEditor.fill("Edited comment");
+  await editedCommentEditor.press("Control+Enter");
   await expect(comment).toContainText("Edited comment");
+  await expect(comment.locator("textarea")).toHaveCount(0);
   await comment.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(comment).not.toBeVisible();
   await page.getByRole("button", { name: "Close task details" }).click();
