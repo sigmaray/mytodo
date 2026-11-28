@@ -146,23 +146,34 @@ describe("TaskApp", () => {
     const editTitleButton = within(dialog).getByRole("button", { name: "Edit task title" });
     expect(editTitleButton.querySelector("svg")).not.toBeNull();
     await userEvent.click(editTitleButton);
-    await userEvent.clear(within(dialog).getByRole("textbox", { name: "Edit task title" }));
+    const titleField = within(dialog).getByRole("textbox", {
+      name: "Edit task title",
+    }) as HTMLTextAreaElement;
+    expect(titleField.selectionStart).toBe("Plan MVP".length);
+    expect(titleField.selectionEnd).toBe("Plan MVP".length);
+    await userEvent.clear(titleField);
     await userEvent.type(
       within(dialog).getByRole("textbox", { name: "Edit task title" }),
       "Plan launch{Enter}",
     );
     await waitFor(() => expect(updateTask).toHaveBeenCalledWith("task-1", { title: "Plan launch" }));
     await userEvent.click(within(dialog).getByRole("button", { name: "Edit task description" }));
-    const descriptionField = within(dialog).getByRole("textbox", { name: "Edit task description" });
+    const descriptionField = within(dialog).getByRole("textbox", {
+      name: "Edit task description",
+    }) as HTMLTextAreaElement;
+    expect(descriptionField.selectionStart).toBe("".length);
+    expect(descriptionField.selectionEnd).toBe("".length);
     await userEvent.type(descriptionField, "Ship release");
     fireEvent.keyDown(descriptionField, { key: "Enter", ctrlKey: true });
     await waitFor(() => expect(updateTask).toHaveBeenCalledWith("task-1", { description: "Ship release" }));
     await userEvent.click(within(dialog).getByRole("button", { name: "Edit task description" }));
-    await userEvent.clear(within(dialog).getByRole("textbox", { name: "Edit task description" }));
-    await userEvent.type(
-      within(dialog).getByRole("textbox", { name: "Edit task description" }),
-      "discard{Escape}",
-    );
+    const savedDescriptionField = within(dialog).getByRole("textbox", {
+      name: "Edit task description",
+    }) as HTMLTextAreaElement;
+    expect(savedDescriptionField.selectionStart).toBe("Ship release".length);
+    expect(savedDescriptionField.selectionEnd).toBe("Ship release".length);
+    await userEvent.clear(savedDescriptionField);
+    await userEvent.type(savedDescriptionField, "discard{Escape}");
     expect(within(dialog).getByRole("button", { name: "Edit task description" })).toHaveTextContent(
       "Ship release",
     );

@@ -242,8 +242,11 @@ test("shows truncated descriptions and comment counts in task rows", async ({ pa
   );
   const firstCommentAtIndex = comments.nth(firstCommentIndex);
   await firstComment.getByRole("button", { name: "Edit", exact: true }).click();
-  await expect(firstCommentAtIndex.locator("textarea")).toBeFocused();
-  await firstCommentAtIndex.locator("textarea").fill("Edited first comment");
+  const commentEditor = firstCommentAtIndex.locator("textarea");
+  await expect(commentEditor).toBeFocused();
+  await expect(commentEditor).toHaveJSProperty("selectionStart", "First row comment".length);
+  await expect(commentEditor).toHaveJSProperty("selectionEnd", "First row comment".length);
+  await commentEditor.fill("Edited first comment");
   await firstCommentAtIndex.getByRole("button", { name: "Save comment" }).click();
   const editedComment = comments.locator(".comment-markdown").filter({ hasText: "Edited first comment" });
   await expect(editedComment).toHaveText("Edited first comment");

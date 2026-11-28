@@ -1,5 +1,10 @@
 # Project Memory
 
+## 2026-11-28 — Ставить курсор в конец при редактировании
+
+- Для автофокусируемых текстовых полей cursor selection теперь ставится в конец текущего значения. Обновлены редакторы задач, комментариев, описаний, названий проектов и секций; обычные input используют общий `AutoFocusTextInput`.
+- Тесты проверяют позицию каретки для этих полей. Проверки прошли: `pnpm test` (119 тестов), `pnpm test:e2e` (40), `pnpm lint`, `pnpm format:check`, `pnpm build`. Временная PostgreSQL остановлена и удалена.
+
 ## 2026-11-28 — Отключать API документацию в production
 
 - `/docs` и `/openapi.json` регистрируются только при `mode` development/test (неуказанный mode сохраняет dev default); в production оба адреса отвечают 404. Добавлены backend проверки для development, test и production.

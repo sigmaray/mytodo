@@ -25,7 +25,7 @@ import { AddTaskDialog } from "./AddTaskDialog";
 import { AppSidebar } from "./AppSidebar";
 import { TaskAppOverlays } from "./TaskAppOverlays";
 import { TaskDetailsDialog } from "./TaskDetailsDialog";
-import { normalizeLabels } from "./TaskFormFields";
+import { AutoFocusTextInput, normalizeLabels } from "./TaskFormFields";
 import { taskQueryKey } from "../queryKeys";
 import {
   createPlacementOptions,
@@ -317,7 +317,7 @@ export const TaskAppScreen = ({
                   <label className="visually-hidden" htmlFor="project-title-inline-edit">
                     Project title
                   </label>
-                  <input
+                  <AutoFocusTextInput
                     id="project-title-inline-edit"
                     autoFocus
                     value={projectTitleDraft}

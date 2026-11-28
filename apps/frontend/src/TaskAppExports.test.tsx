@@ -31,9 +31,12 @@ describe("TaskApp", () => {
 
     await screen.findByText("Plan MVP");
     await userEvent.click(screen.getByRole("button", { name: "Edit task Plan MVP" }));
-    expect(screen.getByLabelText("Edit Plan MVP")).toHaveFocus();
-    await userEvent.clear(screen.getByLabelText("Edit Plan MVP"));
-    await userEvent.type(screen.getByLabelText("Edit Plan MVP"), "Plan MVP carefully");
+    const titleInput = screen.getByLabelText("Edit Plan MVP") as HTMLInputElement;
+    expect(titleInput).toHaveFocus();
+    expect(titleInput.selectionStart).toBe("Plan MVP".length);
+    expect(titleInput.selectionEnd).toBe("Plan MVP".length);
+    await userEvent.clear(titleInput);
+    await userEvent.type(titleInput, "Plan MVP carefully");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(updateTask).toHaveBeenCalledWith("1", { title: "Plan MVP carefully" }));
@@ -117,12 +120,14 @@ describe("TaskApp", () => {
 
     await screen.findByRole("heading", { name: "Later" });
     await userEvent.click(screen.getByRole("button", { name: "Edit section Later" }));
-    const editInput = screen.getAllByLabelText("Section title").at(-1);
+    const editInput = screen.getAllByLabelText("Section title").at(-1) as HTMLInputElement | undefined;
 
     if (editInput === undefined) {
       throw new Error("Missing section edit input");
     }
 
+    expect(editInput.selectionStart).toBe("Later".length);
+    expect(editInput.selectionEnd).toBe("Later".length);
     await userEvent.clear(editInput);
     await userEvent.type(editInput, "Soon");
     await userEvent.click(screen.getByRole("button", { name: "Save section" }));

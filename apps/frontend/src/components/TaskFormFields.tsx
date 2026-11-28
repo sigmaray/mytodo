@@ -1,8 +1,31 @@
 import clsx from "clsx";
 import { Tag, X } from "lucide-react";
-import type { KeyboardEvent } from "react";
+import type { InputHTMLAttributes, KeyboardEvent } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toLocalIsoDate } from "../dateUtils";
+
+/** Focuses a text field and places the caret after its current value.
+ * @param element Input or textarea receiving focus, or `null` before mount.
+ * @returns No value.
+ */
+const focusTextFieldAtEnd = (element: HTMLInputElement | HTMLTextAreaElement | null): void => {
+  if (element === null) return;
+  element.focus();
+  const end = element.value.length;
+  element.setSelectionRange(end, end);
+};
+
+/** Renders a text input that places its caret at the end when autofocus is enabled.
+ * @param props Standard HTML input attributes.
+ * @returns The input element.
+ */
+export const AutoFocusTextInput = (props: InputHTMLAttributes<HTMLInputElement>) => {
+  const inputRef = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => {
+    if (props.autoFocus) focusTextFieldAtEnd(inputRef.current);
+  }, [props.autoFocus]);
+  return <input {...props} ref={inputRef} />;
+};
 
 /**
  * Props for a textarea that automatically adjusts its height to its content.
@@ -71,7 +94,7 @@ export const AutoGrowTextarea = ({
   };
   useEffect(resize, [value]);
   useLayoutEffect(() => {
-    if (autoFocus) textareaRef.current?.focus();
+    if (autoFocus) focusTextFieldAtEnd(textareaRef.current);
   }, [autoFocus]);
   return (
     <textarea
@@ -157,7 +180,7 @@ export const LabelPicker = ({
   const inputRef = useRef<HTMLInputElement>(null);
   useEffect(() => setCurrent(selected), [selected]);
   useLayoutEffect(() => {
-    if (autoFocus) inputRef.current?.focus();
+    if (autoFocus) focusTextFieldAtEnd(inputRef.current);
   }, [autoFocus]);
   /**
    * Show the update immediately, but restore the selection if the API call fails.

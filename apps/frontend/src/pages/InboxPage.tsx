@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { Edit3, Plus, Trash2 } from "lucide-react";
 import { inboxPlacement, projectPlacement, sectionPlacement } from "../taskAppUtils";
 import type { TaskAppBoardProps } from "../components/TaskAppBoardTypes";
+import { AutoFocusTextInput } from "../components/TaskFormFields";
 import { renderTaskNodes } from "../components/TaskTreeView";
 
 /**
@@ -180,7 +181,7 @@ export const InboxPage = (props: TaskAppBoardProps) => {
                   onSubmit={submitSectionEdit(section)}
                 >
                   <label htmlFor={`section-edit-${section.id}`}>Section title</label>
-                  <input
+                  <AutoFocusTextInput
                     id={`section-edit-${section.id}`}
                     autoFocus
                     value={editSectionTitle}
@@ -384,7 +385,7 @@ export const InboxPage = (props: TaskAppBoardProps) => {
                   onSubmit={submitSectionEdit(section)}
                 >
                   <label htmlFor={`section-edit-${section.id}`}>Section title</label>
-                  <input
+                  <AutoFocusTextInput
                     id={`section-edit-${section.id}`}
                     autoFocus
                     value={editSectionTitle}

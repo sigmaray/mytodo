@@ -76,12 +76,14 @@ describe("TaskApp", () => {
     await userEvent.click(screen.getByLabelText("Project menu Roadmap"));
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     await screen.findByRole("button", { name: "Save project" });
-    const editInput = screen.getAllByLabelText("Project title").at(0);
+    const editInput = screen.getAllByLabelText("Project title").at(0) as HTMLInputElement | undefined;
 
     if (editInput === undefined) {
       throw new Error("Missing project edit input");
     }
 
+    expect(editInput.selectionStart).toBe("Roadmap".length);
+    expect(editInput.selectionEnd).toBe("Roadmap".length);
     await userEvent.clear(editInput);
     await userEvent.type(editInput, "Launch plan");
     await userEvent.click(screen.getByRole("button", { name: "Save project" }));
@@ -108,7 +110,9 @@ describe("TaskApp", () => {
 
     await screen.findByRole("heading", { name: "Roadmap" });
     await userEvent.click(screen.getByRole("button", { name: "Edit project name" }));
-    const input = screen.getByRole("textbox", { name: "Project title" });
+    const input = screen.getByRole("textbox", { name: "Project title" }) as HTMLInputElement;
+    expect(input.selectionStart).toBe("Roadmap".length);
+    expect(input.selectionEnd).toBe("Roadmap".length);
     await userEvent.clear(input);
     await userEvent.type(input, "Launch plan");
     await userEvent.keyboard("{Enter}");
@@ -135,8 +139,11 @@ describe("TaskApp", () => {
     expect(await screen.findByText("Inbox notes")).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Edit description" }));
-    await userEvent.clear(screen.getByLabelText("Scope description"));
-    await userEvent.type(screen.getByLabelText("Scope description"), "Updated notes");
+    const descriptionInput = screen.getByLabelText("Scope description") as HTMLTextAreaElement;
+    expect(descriptionInput.selectionStart).toBe("Inbox notes".length);
+    expect(descriptionInput.selectionEnd).toBe("Inbox notes".length);
+    await userEvent.clear(descriptionInput);
+    await userEvent.type(descriptionInput, "Updated notes");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Updated notes")).toBeInTheDocument();
 

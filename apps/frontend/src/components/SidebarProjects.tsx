@@ -4,6 +4,7 @@ import { Archive, Copy, Edit3, GripVertical, MoreHorizontal, Plus, Trash2 } from
 import type { DragEvent } from "react";
 import type { ApplicationApi } from "../api";
 import { projectDepth } from "../projectTree";
+import { AutoFocusTextInput } from "./TaskFormFields";
 import type { useSidebarProjectManagement } from "./useSidebarProjectManagement";
 
 /**
@@ -137,7 +138,7 @@ export const SidebarProjects = ({
               onSubmit={(event) => void editProject(project, event)}
             >
               <label htmlFor={`project-edit-${project.id}`}>Project title</label>
-              <input
+              <AutoFocusTextInput
                 id={`project-edit-${project.id}`}
                 autoFocus
                 value={editProjectTitle}
