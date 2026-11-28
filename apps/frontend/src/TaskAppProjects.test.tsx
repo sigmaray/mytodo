@@ -31,7 +31,7 @@ describe("TaskApp", () => {
 
     await screen.findByText("Parent");
     await userEvent.click(screen.getByRole("button", { name: "Select tasks" }));
-    await userEvent.click(screen.getByRole("button", { name: "Parent" }));
+    await userEvent.click(screen.getByRole("link", { name: "Parent" }));
     await userEvent.click(screen.getAllByRole("button", { name: "Delete selected tasks" })[0]!);
 
     expect(window.confirm).toHaveBeenCalledWith("Delete 1 selected task and all their subtasks?");
@@ -55,7 +55,7 @@ describe("TaskApp", () => {
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(createProject).toHaveBeenCalledWith("Roadmap", null));
-    expect(await screen.findByRole("button", { name: "Roadmap" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Roadmap" })).toBeInTheDocument();
   });
 
   it("updates and deletes projects from the sidebar", async () => {
@@ -72,7 +72,7 @@ describe("TaskApp", () => {
       deleteProject,
     });
 
-    await screen.findByRole("button", { name: "Roadmap" });
+    await screen.findByRole("link", { name: "Roadmap" });
     await userEvent.click(screen.getByLabelText("Project menu Roadmap"));
     await userEvent.click(screen.getByRole("button", { name: "Edit" }));
     await screen.findByRole("button", { name: "Save project" });
@@ -186,7 +186,7 @@ describe("TaskApp", () => {
       ...baseApi([]),
       listProjects: async () => [project({ id: "project-1", title: "Roadmap" })],
     });
-    await screen.findByRole("button", { name: "Roadmap" });
+    await screen.findByRole("link", { name: "Roadmap" });
     const menu = screen.getByLabelText("Project menu Roadmap").parentElement;
     if (menu === null) throw new Error("Missing project menu");
 
@@ -229,7 +229,7 @@ describe("TaskApp", () => {
       ...baseApi([]),
       listProjects: async () => [project({ id: "archived-project", title: "Roadmap", archived: true })],
     });
-    const roadmap = await screen.findByRole("button", { name: "Roadmap" });
+    const roadmap = await screen.findByRole("link", { name: "Roadmap" });
     const sidebar = screen.getByRole("complementary", { name: "Navigation" });
     expect(within(sidebar).queryByRole("link", { name: "Archived projects" })).not.toBeInTheDocument();
     await userEvent.click(screen.getByLabelText("Project menu Roadmap"));
@@ -262,7 +262,7 @@ describe("TaskApp", () => {
       duplicateProject,
     });
 
-    await userEvent.click(await screen.findByRole("button", { name: /^Source$/ }));
+    await userEvent.click(await screen.findByRole("link", { name: /^Source$/ }));
     await userEvent.click(screen.getByLabelText("Project menu Source"));
     await userEvent.click(screen.getByRole("button", { name: /^Duplicate$/ }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Source copy" })).toBeInTheDocument());
@@ -277,7 +277,7 @@ describe("TaskApp", () => {
       expect.objectContaining({ description: "Copy notes only" }),
     );
 
-    await userEvent.click(screen.getByRole("button", { name: /^Source$/ }));
+    await userEvent.click(screen.getByRole("link", { name: /^Source$/ }));
     expect(await screen.findByText("Original notes")).toBeInTheDocument();
     expect(screen.queryByText("Copy notes only")).not.toBeInTheDocument();
   });
@@ -350,7 +350,7 @@ describe("TaskApp", () => {
       moveTask,
     });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Launch" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Launch" }));
 
     const dataTransfer = dragTask("Plan launch");
     fireEvent.drop(screen.getByRole("button", { name: "Inbox" }), { dataTransfer });
@@ -366,7 +366,7 @@ describe("TaskApp", () => {
 
     await screen.findByText("Plan launch");
     const dataTransfer = dragTask("Plan launch");
-    const projectButton = await screen.findByRole("button", { name: "Launch" });
+    const projectButton = await screen.findByRole("link", { name: "Launch" });
 
     fireEvent.dragEnter(projectButton, { dataTransfer });
 
@@ -388,7 +388,7 @@ describe("TaskApp", () => {
     });
 
     const sourceHandle = await screen.findByRole("button", { name: "Drag project Source" });
-    const targetButton = screen.getByRole("button", { name: "Target" });
+    const targetButton = screen.getByRole("link", { name: "Target" });
     const elementFromPointDescriptor = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
     Object.defineProperty(document, "elementFromPoint", {
       configurable: true,

@@ -1,6 +1,7 @@
 import type { TaskId, TaskNode } from "@todoist-clone/domain";
 import clsx from "clsx";
 import { CalendarDays, Edit3, GripVertical, MessageSquare, Paperclip, Plus, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import type {
   DragEvent,
   KeyboardEvent,
@@ -9,6 +10,7 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from "react";
 import { isTaskDueToday, taskDueDateTone } from "../dateUtils";
+import { taskDetailsUrl } from "../taskAppUtils";
 import { AutoGrowTextarea } from "./TaskFormFields";
 
 /**
@@ -258,17 +260,23 @@ export const renderTaskNodes = (
                   {actions.selectedTaskIds.includes(task.id) ? "✓" : ""}
                 </span>
               ) : null}
-              <button
-                type="button"
+              <Link
+                to={taskDetailsUrl(task)}
                 className={task.completed ? "task-title completed" : "task-title"}
-                aria-pressed={actions.selectionMode ? actions.selectedTaskIds.includes(task.id) : undefined}
-                onClick={() => {
-                  /** In multi-select mode, clicking the title does not open the sidebar. */
-                  if (!actions.selectionMode) actions.openDetails(task);
+                onClick={(event) => {
+                  if (
+                    actions.selectionMode &&
+                    event.button === 0 &&
+                    !event.metaKey &&
+                    !event.ctrlKey &&
+                    !event.shiftKey &&
+                    !event.altKey
+                  )
+                    event.preventDefault();
                 }}
               >
                 {task.title}
-              </button>
+              </Link>
               {task.description.trim() ? (
                 <span className="task-description-preview" title={task.description}>
                   {task.description}

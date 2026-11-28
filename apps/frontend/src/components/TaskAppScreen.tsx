@@ -49,6 +49,7 @@ import {
  * @property {ReturnType<typeof useTaskAppActions>} actions - Actions available to the interface.
  * @property {ReturnType<typeof useTaskAppViewModel>} viewModel - Prepared display data.
  * @property {TaskAppPageModel} pageModel - Data for the selected page.
+ * @property closeTaskDetails - Closes task details and clears its URL parameter.
  * @property pastedFiles - Files pasted from the clipboard.
  * @property notifyAttachedFiles - Reports selected files.
  */
@@ -71,6 +72,8 @@ type TaskAppScreenProps = {
 
   pageModel: TaskAppPageModel;
 
+  closeTaskDetails: () => void;
+
   pastedFiles: (data: DataTransfer) => Array<File>;
 
   notifyAttachedFiles: (files: Array<File>) => void;
@@ -92,6 +95,7 @@ export const TaskAppScreen = ({
   actions,
   viewModel,
   pageModel,
+  closeTaskDetails,
   pastedFiles,
   notifyAttachedFiles,
 }: TaskAppScreenProps) => {
@@ -138,7 +142,6 @@ export const TaskAppScreen = ({
     setMarkdownModal,
     scopeExportOpen,
     setScopeExportOpen,
-    setDetailsTaskId,
     taskContextMenu,
     setTaskContextMenu,
     selectionMode,
@@ -535,7 +538,7 @@ export const TaskAppScreen = ({
           editingCommentId={editingCommentId}
           editingCommentBody={editingCommentBody}
           subtasksSectionRef={subtasksSectionRef}
-          setDetailsTaskId={setDetailsTaskId}
+          closeTaskDetails={closeTaskDetails}
           setDetailTitle={setDetailTitle}
           setDetailDescription={setDetailDescription}
           setDetailDueDate={setDetailDueDate}

@@ -71,9 +71,16 @@ export const useSidebarProjectManagement = ({
     position: "before" | "after" | "inside";
   } | null>(null);
   const projectCreateInputRef = useRef<HTMLInputElement>(null);
-  const goToProject = (projectId: ProjectId) => {
+  /** Applies project selection side effects without choosing how navigation occurs.
+   * @param projectId Project to select.
+   * @returns No value.
+   */
+  const selectProject = (projectId: ProjectId) => {
     closeSidebar();
     onProjectSelect?.(projectId);
+  };
+  const goToProject = (projectId: ProjectId) => {
+    selectProject(projectId);
     navigate(`/?project=${encodeURIComponent(projectId)}`);
   };
   const commitProjectDrop = async (
@@ -272,6 +279,7 @@ export const useSidebarProjectManagement = ({
     draggedProjectRef,
     mobileProjectDropRef,
     projectCreateInputRef,
+    selectProject,
     goToProject,
     commitProjectDrop,
     positionFor,

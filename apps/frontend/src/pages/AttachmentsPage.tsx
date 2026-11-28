@@ -12,6 +12,7 @@ import { formatAttachmentSize } from "../components/CommentAttachment";
  * @property {number} size - File size in bytes.
  * @property {string} taskId - ID of the task containing the attachment.
  * @property {string} taskTitle - Task title.
+ * @property {string | null} projectId - Project containing the task, or `null` for Inbox.
  * @property {string} uploadedAt - Time when the file was uploaded.
  */
 export type AttachmentLibraryItem = {
@@ -26,6 +27,8 @@ export type AttachmentLibraryItem = {
   taskId: string;
 
   taskTitle: string;
+
+  projectId: string | null;
 
   uploadedAt: string;
 };
@@ -75,8 +78,15 @@ export const AttachmentsPage = ({ attachments, loading, onTaskOpen }: Attachment
             </a>
             <Link
               className="attachment-library-task-link"
-              to="/attachments"
-              onClick={() => onTaskOpen(attachment.taskId)}
+              to={
+                attachment.projectId === null
+                  ? `/?task=${encodeURIComponent(attachment.taskId)}`
+                  : `/?project=${encodeURIComponent(attachment.projectId)}&task=${encodeURIComponent(attachment.taskId)}`
+              }
+              onClick={(event) => {
+                event.preventDefault();
+                onTaskOpen(attachment.taskId);
+              }}
             >
               {attachment.taskTitle}
             </Link>

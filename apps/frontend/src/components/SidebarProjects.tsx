@@ -1,6 +1,7 @@
 import type { Project, ProjectId } from "@todoist-clone/domain";
 import clsx from "clsx";
 import { Archive, Copy, Edit3, GripVertical, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import type { DragEvent } from "react";
 import type { ApplicationApi } from "../api";
 import { projectDepth } from "../projectTree";
@@ -117,7 +118,7 @@ export const SidebarProjects = ({
     duplicateProject,
     archiveProject,
     deleteProject,
-    goToProject,
+    selectProject,
   } = management;
   return (
     <>
@@ -195,22 +196,31 @@ export const SidebarProjects = ({
               >
                 <GripVertical size={16} aria-hidden="true" />
               </button>
-              <button
-                type="button"
+              <Link
+                to={`/?project=${encodeURIComponent(project.id)}`}
                 className={clsx(
                   "nav-button",
                   activePage === "tasks" && selectedProjectId === project.id && "active",
                   isProjectDropActive?.(project.id) && "drop-active",
                 )}
                 title={project.title}
-                onClick={() => goToProject(project.id)}
+                onClick={(event) => {
+                  if (
+                    event.button === 0 &&
+                    !event.metaKey &&
+                    !event.ctrlKey &&
+                    !event.shiftKey &&
+                    !event.altKey
+                  )
+                    selectProject(project.id);
+                }}
                 onDragEnter={onProjectDragEnter?.(project.id)}
                 onDragOver={onProjectDragOver?.(project.id)}
                 onDragLeave={onProjectDragLeave?.(project.id)}
                 onDrop={onProjectDrop?.(project.id)}
               >
                 {project.title}
-              </button>
+              </Link>
               <details
                 className={clsx(
                   "project-menu",

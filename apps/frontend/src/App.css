@@ -160,7 +160,7 @@ textarea {
 .project-menu-items button { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; border-radius: 5px; padding: 8px; background: transparent; text-align: left; cursor: pointer; }
 .project-menu-items button:hover { background: #fff2ef; }
 .project-menu-items .danger { color: #a52b20; }
-.task-title { border: 0; padding: 0; color: inherit; background: transparent; text-align: left; cursor: pointer; }
+.task-title { border: 0; padding: 0; color: inherit; background: transparent; font: inherit; text-align: left; cursor: pointer; text-decoration: none; }
 .task-title:hover { text-decoration: underline; }
 .task-title-wrap { display: grid; gap: 4px; min-width: 0; }
 .task-description-preview { display: block; min-width: 0; overflow: hidden; color: #817872; font-size: .88rem; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }

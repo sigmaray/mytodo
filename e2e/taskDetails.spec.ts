@@ -29,6 +29,65 @@ test("creates a task in the browser", async ({ page }, testInfo) => {
   await expect(page.getByText(editedTitle)).not.toBeVisible();
 });
 
+test("opens a copied task URL in its project or Inbox", async ({ context, page }, testInfo) => {
+  const api = createE2eApi(page.request);
+  const projectTitle = `Shareable project ${testInfo.workerIndex}-${Date.now()}`;
+  const project = await api.createProject(projectTitle);
+  const projectTaskTitle = `Project task ${testInfo.workerIndex}-${Date.now()}`;
+  const inboxTaskTitle = `Inbox task ${testInfo.workerIndex}-${Date.now()}`;
+  const projectTask = await api.createTask(projectTaskTitle, { projectId: project.id });
+  const inboxTask = await api.createTask(inboxTaskTitle);
+
+  await page.goto(`/?project=${encodeURIComponent(project.id)}`);
+  await page.getByRole("button", { name: projectTaskTitle, exact: true }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("task")).toBe(projectTask.id);
+  await expect.poll(() => new URL(page.url()).searchParams.get("project")).toBe(project.id);
+
+  const projectTaskPage = await context.newPage();
+  await projectTaskPage.goto(page.url());
+  await expect(projectTaskPage.getByRole("heading", { name: projectTitle, exact: true })).toBeVisible();
+  await expect(
+    projectTaskPage.getByRole("dialog", { name: `Task details: ${projectTaskTitle}` }),
+  ).toBeVisible();
+  await projectTaskPage.getByRole("button", { name: "Close task details" }).click();
+  await expect.poll(() => new URL(projectTaskPage.url()).searchParams.get("task")).toBeNull();
+  await projectTaskPage.close();
+
+  await page.goto("/");
+  await page.getByRole("button", { name: inboxTaskTitle, exact: true }).click();
+  await expect.poll(() => new URL(page.url()).searchParams.get("task")).toBe(inboxTask.id);
+  await expect(new URL(page.url()).searchParams.get("project")).toBeNull();
+
+  const inboxTaskPage = await context.newPage();
+  await inboxTaskPage.goto(page.url());
+  await expect(inboxTaskPage.getByRole("heading", { name: "Inbox", exact: true })).toBeVisible();
+  await expect(inboxTaskPage.getByRole("dialog", { name: `Task details: ${inboxTaskTitle}` })).toBeVisible();
+  await inboxTaskPage.close();
+});
+
+test("opens projects and tasks in a new tab with the middle mouse button", async ({
+  context,
+  page,
+}, testInfo) => {
+  const api = createE2eApi(page.request);
+  const projectTitle = `Middle-click project ${testInfo.workerIndex}-${Date.now()}`;
+  const project = await api.createProject(projectTitle);
+  const taskTitle = `Middle-click task ${testInfo.workerIndex}-${Date.now()}`;
+  await api.createTask(taskTitle, { projectId: project.id });
+
+  await page.goto("/");
+  const projectTabPromise = context.waitForEvent("page");
+  await page.getByRole("link", { name: projectTitle, exact: true }).click({ button: "middle" });
+  const projectTab = await projectTabPromise;
+  await expect(projectTab.getByRole("heading", { name: projectTitle, exact: true })).toBeVisible();
+
+  const taskTabPromise = context.waitForEvent("page");
+  await projectTab.getByRole("link", { name: taskTitle, exact: true }).click({ button: "middle" });
+  const taskTab = await taskTabPromise;
+  await expect(taskTab.getByRole("heading", { name: projectTitle, exact: true })).toBeVisible();
+  await expect(taskTab.getByRole("dialog", { name: `Task details: ${taskTitle}` })).toBeVisible();
+});
+
 test("adapts task details to a small mobile viewport", async ({ page }, testInfo) => {
   const title = `Mobile task details with a long wrapping title ${testInfo.workerIndex}-${Date.now()}`;
   await createE2eApi(page.request).createTask(title);

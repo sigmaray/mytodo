@@ -2,10 +2,17 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { Project, Section, TaskId, TaskNode } from "@todoist-clone/domain";
 import type { FormEvent } from "react";
 import { useEffect } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { ApplicationApi } from "./api";
 import { normalizeLabels } from "./components/TaskFormFields";
 import { taskQueryKey } from "./queryKeys";
-import { findTaskNode, inboxPlacement, projectPlacement, taskPlacement } from "./taskAppUtils";
+import {
+  findTaskNode,
+  inboxPlacement,
+  projectPlacement,
+  taskDetailsUrl,
+  taskPlacement,
+} from "./taskAppUtils";
 import { flattenTaskNodes } from "./taskTreeUtils";
 import { useTaskAppMutations } from "./useTaskAppMutations";
 import { createTaskAppDragActions } from "./useTaskAppDragActions";
@@ -63,6 +70,8 @@ export const useTaskAppActions = ({
   sectionData,
   settings,
 }: TaskAppActionInput) => {
+  const navigate = useNavigate();
+  const location = useLocation();
   const {
     setAddTaskOpen,
     setAddTaskPlacement,
@@ -76,6 +85,7 @@ export const useTaskAppActions = ({
     setSubtaskTitle,
     setSubtaskParentId,
     targetProjectId,
+    setTargetProjectId,
     setEditTaskId,
     editTitle,
     setEditTitle,
@@ -169,7 +179,13 @@ export const useTaskAppActions = ({
     setEditPlacement(taskPlacement(task));
   };
 
-  const openDetails = (task: TaskNode) => {
+  /** Opens task details and makes the current project or Inbox location shareable.
+   * @param task Task whose details should be shown.
+   * @param replaceUrl Replaces the current history entry when restoring a pasted link.
+   * @returns No value.
+   */
+  const openDetails = (task: TaskNode, replaceUrl = false): void => {
+    setTargetProjectId(task.projectId);
     setDetailsTaskId(task.id);
     setDetailTitle(task.title);
     setDetailDescription(task.description);
@@ -186,6 +202,8 @@ export const useTaskAppActions = ({
     setShowMobileSubtasks(false);
     setDetailComment("");
     setDetailSubtask("");
+    const nextUrl = taskDetailsUrl(task);
+    if (`${location.pathname}${location.search}` !== nextUrl) navigate(nextUrl, { replace: replaceUrl });
   };
 
   const submitEdit = (task: TaskNode) => {
@@ -241,14 +259,20 @@ export const useTaskAppActions = ({
       setAddTaskOpen(true);
       window.history.replaceState({}, "", window.location.pathname);
     }
-    /** Open task details from a link after the task tree has loaded. */
-    const taskId = new URLSearchParams(window.location.search).get("task");
+    /** Open a task from a copied URL after its project and task data have loaded. */
+    const taskId = new URLSearchParams(location.search).get("task");
     const task = taskId === null ? null : findTaskNode(allTasks, taskId);
-    if (task !== null) {
-      openDetails(task);
-      window.history.replaceState({}, "", window.location.pathname);
+    if (
+      task !== null &&
+      (detailsTaskId !== task.id ||
+        targetProjectId !== task.projectId ||
+        `${location.pathname}${location.search}` !== taskDetailsUrl(task))
+    ) {
+      openDetails(task, true);
+    } else if (taskId === null && detailsTaskId !== null) {
+      setDetailsTaskId(null);
     }
-  }, [allTasks, targetProjectId]);
+  }, [allTasks, detailsTaskId, location.pathname, location.search, targetProjectId]);
   const allProjects = projectData ?? [];
   const activeProjects = allProjects.filter((project) => !projectArchivingEnabled || !project.archived);
   const allSections = sectionData ?? [];

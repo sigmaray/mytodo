@@ -17,6 +17,18 @@ export const inboxPlacement = "inbox";
  * @param {ProjectId} id
  */
 export const projectPlacement = (id: ProjectId) => `project:${id}`;
+
+/** Builds a shareable URL that opens the task in its project or Inbox.
+ * @param task Task identity and project placement.
+ * @returns Canonical URL for the task details dialog.
+ */
+export const taskDetailsUrl = (task: Pick<TaskNode, "id" | "projectId">): string => {
+  const params = new URLSearchParams();
+  if (task.projectId !== null) params.set("project", task.projectId);
+  params.set("task", task.id);
+  return `/?${params.toString()}`;
+};
+
 /**
  * Encodes a section as a string placement identifier.
  *

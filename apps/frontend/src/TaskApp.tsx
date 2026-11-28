@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "react-toastify/dist/ReactToastify.css";
 import { useEffect, useLayoutEffect } from "react";
 import { toast } from "react-toastify";
@@ -64,6 +64,7 @@ export const TaskApp = ({
   projectArchivingEnabled?: boolean;
 }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const currentPath = location.pathname;
   const taskAppState = useTaskAppState();
   const {
@@ -103,6 +104,17 @@ export const TaskApp = ({
     sectionCreateInputRef,
     pastedCommentSaveQueueRef,
   } = taskAppState.screen;
+
+  /** Closes task details and returns the URL to its containing project or Inbox.
+   * @returns No value.
+   */
+  const closeTaskDetails = () => {
+    setDetailsTaskId(null);
+    const params = new URLSearchParams();
+    if (targetProjectId !== null) params.set("project", targetProjectId);
+    const search = params.toString();
+    navigate(search.length > 0 ? `/?${search}` : "/", { replace: true });
+  };
 
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -156,7 +168,7 @@ export const TaskApp = ({
         !datePickerOpen &&
         detailLabelInput === ""
       )
-        setDetailsTaskId(null);
+        closeTaskDetails();
       const target = event.target;
       const isTyping =
         target instanceof HTMLElement &&
@@ -215,6 +227,7 @@ export const TaskApp = ({
     targetProjectId,
     targetSectionId,
     currentPath,
+    closeTaskDetails,
   ]);
   useEffect(() => {
     if (!attachmentsEnabled || (!addTaskOpen && detailsTaskId === null)) return;
@@ -315,6 +328,7 @@ export const TaskApp = ({
       pageModel={pageModel}
       pastedFiles={pastedFiles}
       notifyAttachedFiles={notifyAttachedFiles}
+      closeTaskDetails={closeTaskDetails}
     />
   );
 };

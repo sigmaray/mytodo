@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { Project, ProjectId, Section, SectionId, TaskId, TaskNode } from "@todoist-clone/domain";
+import type { Project, ProjectId, Section, SectionId, TaskNode } from "@todoist-clone/domain";
 import { Edit3, X } from "lucide-react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { ApplicationApi } from "../api";
@@ -48,7 +48,7 @@ type TaskDetailsPatch = Parameters<ApplicationApi["updateTask"]>[1];
  * @property {string | null} editingCommentId - ID of the comment currently being edited.
  * @property {string} editingCommentBody - Draft text for the comment being edited.
  * @property {RefObject<HTMLElement | null>} subtasksSectionRef - Reference used to scroll to the subtasks section.
- * @property {Dispatch<SetStateAction<TaskId | null>>} setDetailsTaskId - Updates the selected task ID.
+ * @property closeTaskDetails - Closes the dialog and removes the task from the URL.
  * @property {Dispatch<SetStateAction<string>>} setDetailTitle - Updates the task title draft.
  * @property {Dispatch<SetStateAction<string>>} setDetailDescription - Updates the task description draft.
  * @property {Dispatch<SetStateAction<string>>} setDetailDueDate - Updates the due date draft.
@@ -136,7 +136,7 @@ export type TaskDetailsDialogProps = {
 
   subtasksSectionRef: RefObject<HTMLElement | null>;
 
-  setDetailsTaskId: Dispatch<SetStateAction<TaskId | null>>;
+  closeTaskDetails: () => void;
 
   setDetailTitle: Dispatch<SetStateAction<string>>;
 
@@ -221,7 +221,7 @@ export const TaskDetailsDialog = (props: TaskDetailsDialogProps) => {
     editingCommentId,
     editingCommentBody,
     subtasksSectionRef,
-    setDetailsTaskId,
+    closeTaskDetails,
     setDetailTitle,
     setDetailDescription,
     setDetailDueDate,
@@ -250,7 +250,7 @@ export const TaskDetailsDialog = (props: TaskDetailsDialogProps) => {
           role="presentation"
           onMouseDown={(event) => {
             /** Close the dialog only when the user clicks outside the card. */
-            if (event.target === event.currentTarget) setDetailsTaskId(null);
+            if (event.target === event.currentTarget) closeTaskDetails();
           }}
         >
           <section
@@ -273,7 +273,7 @@ export const TaskDetailsDialog = (props: TaskDetailsDialogProps) => {
             onKeyDown={(event) => {
               /** Escape does not close the dialog while a field or date is being edited. */
               if (event.key === "Escape" && editingDetailField === null && !datePickerOpen)
-                setDetailsTaskId(null);
+                closeTaskDetails();
             }}
           >
             <header className="task-details-header">
@@ -305,7 +305,7 @@ export const TaskDetailsDialog = (props: TaskDetailsDialogProps) => {
                 <strong>{selectedDetailsTask.title}</strong>
               </div>
               <div>
-                <button type="button" aria-label="Close task details" onClick={() => setDetailsTaskId(null)}>
+                <button type="button" aria-label="Close task details" onClick={closeTaskDetails}>
                   <X size={18} />
                 </button>
               </div>

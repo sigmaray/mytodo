@@ -90,8 +90,8 @@ describe("Dates and Labels task views", () => {
       ]),
     );
 
-    expect(await screen.findByRole("button", { name: "Dated note" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Undated child" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Dated note" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Undated child" })).toBeInTheDocument();
     expect(screen.queryByText("No date")).not.toBeInTheDocument();
     const overdueTime = document.querySelector(`time[datetime="${overdueDate}"]`);
     const todayTime = document.querySelector(`time[datetime="${todayDate}"]`);
@@ -163,13 +163,13 @@ describe("Dates and Labels task views", () => {
 
     const datesTasks = screen.getByRole("region", { name: "Dates tasks" });
     const taskButton = (title: string) =>
-      within(datesTasks).getByRole("button", { name: new RegExp(`^${title}$`) });
+      within(datesTasks).getByRole("link", { name: new RegExp(`^${title}$`) });
     const expectVisibleTasks = (...titles: Array<string>) =>
       titles.forEach((title) => expect(taskButton(title)).toBeInTheDocument());
     const expectHiddenTasks = (...titles: Array<string>) =>
       titles.forEach((title) =>
         expect(
-          within(datesTasks).queryByRole("button", { name: new RegExp(`^${title}$`) }),
+          within(datesTasks).queryByRole("link", { name: new RegExp(`^${title}$`) }),
         ).not.toBeInTheDocument(),
       );
 
@@ -253,8 +253,8 @@ describe("Dates and Labels task views", () => {
     });
     renderApp(baseApi([labeledParent, task({ id: "other", title: "Other label", labels: ["home"] })]));
 
-    expect(await screen.findByRole("button", { name: "Project task" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Other label child" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Project task" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Other label child" })).toBeInTheDocument();
     expect(screen.queryByText("Other label")).not.toBeInTheDocument();
   });
 });
@@ -275,7 +275,7 @@ describe("SearchPalette", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Search/ }));
     const search = screen.getByRole("textbox", { name: "Search or type a command" });
     await userEvent.type(search, "needle");
-    await userEvent.click(await screen.findByRole("button", { name: "Prepare launch" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Prepare launch" }));
     expect(await screen.findByRole("dialog", { name: "Task details: Prepare launch" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Close task details" }));
 

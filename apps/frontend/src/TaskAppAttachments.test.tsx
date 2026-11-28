@@ -30,7 +30,7 @@ describe("TaskApp", () => {
         name: "Attachments",
       }),
     ).not.toBeInTheDocument();
-    await userEvent.click(await screen.findByRole("button", { name: "Plan MVP" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Plan MVP" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Plan MVP" });
     expect(within(dialog).queryByRole("img", { name: "photo.png" })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole("link", { name: /photo.png/ })).not.toBeInTheDocument();
@@ -48,7 +48,7 @@ describe("TaskApp", () => {
       attachments: [{ id: "attachment-1", name: "photo.png", mimeType: "image/png", size: 5 }],
     };
     renderApp(baseApi([task({ id: "task-1", title: "Plan MVP", comments: [attachmentComment] })]), true);
-    await userEvent.click(await screen.findByRole("button", { name: "Plan MVP" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Plan MVP" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Plan MVP" });
     expect(dialog.querySelector(".comment-markdown")).not.toBeInTheDocument();
     expect(dialog.querySelector(".comment-attachment a[download]")).toBeInTheDocument();
@@ -93,7 +93,7 @@ describe("TaskApp", () => {
       document.querySelector('.attachment-library-file-link[href="/attachments/attachment-1"]'),
     ).toBeInTheDocument();
     const taskLink = screen.getByRole("link", { name: "Plan MVP" });
-    expect(taskLink).toHaveAttribute("href", "/attachments");
+    expect(taskLink).toHaveAttribute("href", "/?task=task-1");
     expect(screen.getByText("5 B")).toBeInTheDocument();
     expect(screen.getByText(new Date("2026-01-01T00:00:00.000Z").toLocaleString())).toBeInTheDocument();
     expect(
@@ -103,10 +103,10 @@ describe("TaskApp", () => {
     ).toBeVisible();
     await userEvent.click(taskLink);
     expect(await screen.findByRole("dialog", { name: "Task details: Plan MVP" })).toBeVisible();
-    expect(window.location.pathname).toBe("/attachments");
+    expect(window.location.pathname).toBe("/");
     await userEvent.click(screen.getByRole("button", { name: "Close task details" }));
-    expect(await screen.findByRole("heading", { name: "Attachments" })).toBeVisible();
-    expect(window.location.pathname).toBe("/attachments");
+    expect(await screen.findByRole("heading", { name: "Inbox", level: 1 })).toBeVisible();
+    expect(window.location.pathname).toBe("/");
   });
 
   it("removes individual attachments and deletes an empty attachment-only comment", async () => {
@@ -135,7 +135,7 @@ describe("TaskApp", () => {
       },
       true,
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Plan MVP" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Plan MVP" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Plan MVP" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Remove attachment only.png" }));
     await waitFor(() => expect(updateTask).toHaveBeenLastCalledWith("task-1", { comments: [comments[1]] }));
@@ -156,7 +156,7 @@ describe("TaskApp", () => {
       },
       true,
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Plan MVP" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Plan MVP" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Plan MVP" });
     expect(within(dialog).getByLabelText("Add comment").closest(".card")).toHaveClass("border", "p-3");
     const file = new File(["notes"], "notes.txt", { type: "text/plain" });
@@ -185,7 +185,7 @@ describe("TaskApp", () => {
       },
       true,
     );
-    await userEvent.click(await screen.findByRole("button", { name: "Plan MVP" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Plan MVP" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Plan MVP" });
     const image = new File(["png data"], "pasted.png", { type: "image/png" });
     fireEvent.paste(document.body, {
@@ -240,7 +240,7 @@ describe("TaskApp", () => {
 
   it("reveals and focuses the subtask editor from the Subtasks shortcut", async () => {
     renderApp(baseApi([task({ id: "task-1", title: "Plan release" })]));
-    await userEvent.click(await screen.findByRole("button", { name: "Plan release" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Plan release" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Plan release" });
     const shortcutButtons = within(
       dialog.querySelector(".task-details-mobile-shortcuts") as HTMLElement,
@@ -276,7 +276,7 @@ describe("TaskApp", () => {
       deleteTask,
     };
     renderApp(api);
-    await userEvent.click(await screen.findByRole("button", { name: "Plan release" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Plan release" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Plan release" });
     await userEvent.click(
       within(dialog).getByRole("button", { name: "Delete all subtasks and hide section" }),
@@ -287,7 +287,7 @@ describe("TaskApp", () => {
 
   it("focuses the label input when Add labels reveals the editor", async () => {
     renderApp(baseApi([task({ id: "task-1", title: "Plan release" })]));
-    await userEvent.click(await screen.findByRole("button", { name: "Plan release" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Plan release" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Plan release" });
     await userEvent.click(
       within(dialog.querySelector(".task-details-mobile-shortcuts") as HTMLElement).getByRole("button", {
@@ -299,7 +299,7 @@ describe("TaskApp", () => {
 
   it("focuses the comment input when Add comments reveals the editor", async () => {
     renderApp(baseApi([task({ id: "task-1", title: "Plan release" })]));
-    await userEvent.click(await screen.findByRole("button", { name: "Plan release" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Plan release" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Plan release" });
     await userEvent.click(
       within(dialog.querySelector(".task-details-mobile-shortcuts") as HTMLElement).getByRole("button", {
@@ -335,7 +335,7 @@ describe("TaskApp", () => {
       ]),
       updateTask,
     });
-    await userEvent.click(await screen.findByRole("button", { name: "Plan release" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Plan release" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Plan release" });
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Remove all labels and hide section" }));

@@ -411,6 +411,7 @@ export const useTaskAppViewModel = ({
         ...attachment,
         taskId: task.id,
         taskTitle: task.title,
+        projectId: task.projectId,
         uploadedAt: comment.createdAt,
       })),
     ),

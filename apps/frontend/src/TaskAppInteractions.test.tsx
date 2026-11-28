@@ -40,7 +40,7 @@ describe("TaskApp", () => {
     });
     vi.spyOn(window, "confirm").mockReturnValue(false);
     renderApp({ ...baseApi([savedTask]), updateTask, deleteTask });
-    await userEvent.click(await screen.findByRole("button", { name: "Plan release" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Plan release" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Plan release" });
 
     await userEvent.click(within(dialog).getByRole("button", { name: "Remove all labels and hide section" }));
@@ -98,7 +98,7 @@ describe("TaskApp", () => {
       ]),
     );
 
-    const title = await screen.findByRole("button", { name: "Plan release" });
+    const title = await screen.findByRole("link", { name: "Plan release" });
     const row = title.closest<HTMLElement>(".task-row");
     if (row === null) throw new Error("Unable to find task row");
     expect(within(row).getByText(description)).toHaveClass("task-description-preview");
@@ -118,7 +118,7 @@ describe("TaskApp", () => {
       updateTask,
     });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Plan release" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Plan release" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Plan release" });
     const input = within(dialog).getByLabelText("Labels");
     await userEvent.click(input);
@@ -141,7 +141,7 @@ describe("TaskApp", () => {
         }),
     );
     renderApp({ ...baseApi([task({ id: "task-1", title: "Plan MVP" })]), updateTask });
-    await userEvent.click(await screen.findByRole("button", { name: "Plan MVP" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Plan MVP" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Plan MVP" });
     const editTitleButton = within(dialog).getByRole("button", { name: "Edit task title" });
     expect(editTitleButton.querySelector("svg")).not.toBeNull();
@@ -223,7 +223,7 @@ describe("TaskApp", () => {
       moveTask,
     });
 
-    await userEvent.click(await screen.findByRole("button", { name: "Child task" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Child task" }));
     const dialog = screen.getByRole("dialog", { name: "Task details: Child task" });
     expect(within(dialog).getAllByRole("link", { name: "Inbox" })[0]).toHaveAttribute("href", "/");
     expect(within(dialog).getByRole("link", { name: "Parent task" })).toHaveAttribute(
@@ -294,7 +294,7 @@ describe("TaskApp", () => {
     await userEvent.click(screen.getByRole("button", { name: "Add project" }));
     await userEvent.type(screen.getByLabelText("Project title"), "Roadmap");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    await userEvent.click(await screen.findByRole("button", { name: "Roadmap" }));
+    await userEvent.click(await screen.findByRole("link", { name: "Roadmap" }));
     await userEvent.click(screen.getByRole("button", { name: "Add task Q" }));
     await userEvent.type(screen.getByLabelText("New task title"), "Define milestones");
     await userEvent.click(
@@ -368,7 +368,7 @@ describe("TaskApp", () => {
     await screen.findByText("Parent");
     await userEvent.click(screen.getByRole("button", { name: "Select tasks" }));
     await userEvent.click(taskRow("Child"));
-    expect(screen.getByRole("button", { name: "Parent" })).toHaveAttribute("aria-pressed", "true");
+    expect(taskRow("Parent")).toHaveClass("selection-selected");
     expect(taskRow("Parent")).toHaveClass("selection-selected");
     expect(taskRow("Child")).toHaveClass("selection-selected");
     expect(taskRow("Grandchild")).toHaveClass("selection-selected");
@@ -421,7 +421,7 @@ describe("TaskApp", () => {
 
     await screen.findByText("Parent");
     await userEvent.click(screen.getByRole("button", { name: "Select tasks" }));
-    await userEvent.click(screen.getByRole("button", { name: "Parent" }));
+    await userEvent.click(screen.getByRole("link", { name: "Parent" }));
     await userEvent.click(screen.getAllByRole("button", { name: "Move selected tasks" })[0]!);
     const dialog = screen.getByRole("dialog", { name: "Move selected tasks" });
     await userEvent.selectOptions(
@@ -435,7 +435,7 @@ describe("TaskApp", () => {
     expect(screen.queryByRole("group", { name: "Selected task actions" })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole("button", { name: "Select tasks" }));
-    await userEvent.click(screen.getByRole("button", { name: "Parent" }));
+    await userEvent.click(screen.getByRole("link", { name: "Parent" }));
     await userEvent.click(screen.getAllByRole("button", { name: "Cancel selection" })[0]!);
     expect(screen.queryByRole("group", { name: "Selected task actions" })).not.toBeInTheDocument();
   });
