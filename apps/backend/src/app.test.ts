@@ -3,6 +3,29 @@ import { cleanupTestResources, createTestAgent } from "./appTestUtils";
 
 afterEach(cleanupTestResources);
 
+describe("API documentation", () => {
+  it("serves an OpenAPI document and Swagger UI without authentication", async () => {
+    const agent = await createTestAgent();
+    const specification = await agent.get("/openapi.json").expect(200);
+    const documentation = await agent.get("/docs").expect(200);
+
+    expect(specification.body.openapi).toBe("3.0.3");
+    expect(
+      specification.body.paths["/tasks/{id}/move"].put.requestBody.content["application/json"].schema
+        .properties,
+    ).toHaveProperty("beforeId");
+    expect(
+      specification.body.paths["/tasks"].post.requestBody.content["application/json"].schema.properties,
+    ).toHaveProperty("title");
+    expect(specification.body.paths["/tasks/{id}/comments"].post.requestBody.content).toHaveProperty(
+      "multipart/form-data",
+    );
+    expect(specification.body.components.securitySchemes.sessionCookie.in).toBe("cookie");
+    expect(documentation.text).toContain("SwaggerUIBundle");
+    expect(documentation.text).toContain("/openapi.json");
+  });
+});
+
 describe("POST /tasks", () => {
   it("creates a task", async () => {
     const response = await (await createTestAgent()).post("/tasks").send({ title: "Ship MVP" }).expect(201);

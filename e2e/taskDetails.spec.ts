@@ -245,13 +245,14 @@ test("shows truncated descriptions and comment counts in task rows", async ({ pa
   await expect(firstCommentAtIndex.locator("textarea")).toBeFocused();
   await firstCommentAtIndex.locator("textarea").fill("Edited first comment");
   await firstCommentAtIndex.getByRole("button", { name: "Save comment" }).click();
-  await expect(comments.filter({ hasText: "Edited first comment" })).toBeVisible();
+  const editedComment = comments.locator(".comment-markdown").filter({ hasText: "Edited first comment" });
+  await expect(editedComment).toHaveText("Edited first comment");
   await comments
     .filter({ hasText: "Second row comment" })
     .getByRole("button", { name: "Delete", exact: true })
     .click();
   await expect(comments).toHaveCount(1);
-  await expect(comments.first()).toContainText("Edited first comment");
+  await expect(editedComment).toHaveText("Edited first comment");
 });
 
 test("saves comment attachments on submit and serves them through the authenticated API", async ({

@@ -7,6 +7,7 @@ import { registerAttachmentRoutes } from "./attachmentRoutes";
 import { createAttachmentStorage } from "./attachmentStorage";
 import { hashSessionToken, sessionCookieName } from "./auth";
 import { registerAuthRoutes } from "./authRoutes";
+import { registerOpenApiRoutes } from "./openapi";
 import { registerPlaywrightRoutes } from "./playwrightRoutes";
 import type { TaskRepository } from "./repository";
 import { createMemoryTaskRepository } from "./repository";
@@ -89,12 +90,16 @@ export const createApp = (
 
   app.use("*", cors());
 
+  registerOpenApiRoutes(app);
+
   app.use("*", async (context, next) => {
     /** Public authentication routes and preflight requests do not require an active session. */
     const path = context.req.path;
     const method = context.req.method;
     const publicRoute =
       (path === "/auth/status" && method === "GET") ||
+      (path === "/openapi.json" && method === "GET") ||
+      (path === "/docs" && method === "GET") ||
       (path === "/features" && method === "GET") ||
       (path === "/auth/login" && method === "POST") ||
       (path === "/auth/logout" && method === "POST");

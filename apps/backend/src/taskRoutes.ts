@@ -1,20 +1,8 @@
 import { buildTaskTree } from "@todoist-clone/domain";
 import { Hono } from "hono";
 import { z } from "zod";
+import { createProjectSchema, createSectionSchema, createTaskSchema } from "./appSchemas";
 import type { TaskRepository } from "./repository";
-
-/** Validates new task fields and supplies default context values.
- * @property {string} title - Task title, trimmed and required to be non-empty.
- * @property {string | null} parentId - Parent task, or the tree root by default.
- * @property {string | null} projectId - Destination project; `null` means the Inbox.
- * @property {string | null} sectionId - Destination section, or the project root by default.
- */
-const createTaskSchema = z.object({
-  title: z.string().trim().min(1),
-  parentId: z.string().nullable().default(null),
-  projectId: z.string().nullable().default(null),
-  sectionId: z.string().nullable().default(null),
-});
 
 /** Validates allowed task fields and the integrity of its comment list.
  * @property {string} [title] - New task title, trimmed and non-empty when supplied.
@@ -33,7 +21,7 @@ const createTaskSchema = z.object({
  * @property {string | null} [projectId] - Destination project, or `null` for the Inbox.
  * @property {string | null} [sectionId] - Destination section, or `null` for the project root.
  */
-const patchTaskSchema = z.object({
+export const patchTaskSchema = z.object({
   title: z.string().trim().min(1).optional(),
   description: z.string().max(20000).optional(),
   dueDate: z.string().date().nullable().optional(),
@@ -81,7 +69,7 @@ const patchTaskSchema = z.object({
  * @property {string | null} beforeId - ID of the neighboring task to place this task before.
  * @property {string | null} afterId - ID of the neighboring task to place this task after.
  */
-const moveTaskSchema = z.object({
+export const moveTaskSchema = z.object({
   parentId: z.string().nullable().default(null),
   projectId: z.string().nullable().default(null),
   sectionId: z.string().nullable().default(null),
@@ -89,18 +77,10 @@ const moveTaskSchema = z.object({
   afterId: z.string().nullable().default(null),
 });
 
-/** Validates a project name and optional parent project reference.
- * @property {string} title - Project title with surrounding whitespace removed.
- * @property {string | null} parentId - Parent project for a new subproject.
- */
-const createProjectSchema = z.object({
-  title: z.string().trim().min(1),
-  parentId: z.string().nullable().default(null),
-});
 /** Validates the parent ID when moving a project.
  * @property {string | null} parentId - New parent project, or `null` to move the project to the root.
  */
-const moveProjectSchema = z.object({
+export const moveProjectSchema = z.object({
   parentId: z.string().nullable(),
 });
 
@@ -108,7 +88,7 @@ const moveProjectSchema = z.object({
  * @property {string} [title] - New project title.
  * @property {string} [description] - New project description.
  */
-const patchProjectSchema = z
+export const patchProjectSchema = z
   .object({
     title: z.string().trim().min(1).optional(),
     description: z.string().max(20000).optional(),
@@ -119,33 +99,24 @@ const patchProjectSchema = z
  * @property {string | null} beforeId - Neighbor to place the entity before, or `null`.
  * @property {string | null} afterId - Neighbor to place the entity after, or `null`.
  */
-const reorderProjectSchema = z.object({
+export const reorderProjectSchema = z.object({
   beforeId: z.string().nullable(),
   afterId: z.string().nullable(),
 });
 /** Reuses project neighbor validation for section ordering. */
 const reorderSectionSchema = reorderProjectSchema;
 
-/** Validates new section data and its project.
- * @property {string} title - New section title with surrounding whitespace removed.
- * @property {string | null} projectId - Owning project, or `null` for an Inbox section.
- */
-const createSectionSchema = z.object({
-  title: z.string().trim().min(1),
-  projectId: z.string().nullable().default(null),
-});
-
 /** Validates a new, non-empty section title.
  * @property {string} title - New section title.
  */
-const patchSectionSchema = z.object({
+export const patchSectionSchema = z.object({
   title: z.string().trim().min(1),
 });
 
 /** Validates whether a project should be archived.
  * @property {boolean} archived - Whether the project should be archived.
  */
-const archiveProjectSchema = z.object({ archived: z.boolean() });
+export const archiveProjectSchema = z.object({ archived: z.boolean() });
 
 /**
  * Hono application type containing the authenticated user's data.
