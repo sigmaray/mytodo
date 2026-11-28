@@ -184,6 +184,8 @@ describe("TaskApp", () => {
   });
 
   it("previews markdown for the current task list", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     renderApp(baseApi([task({ id: "1", title: "Plan MVP", completed: true })]));
 
     await screen.findByText("Plan MVP");
@@ -194,6 +196,11 @@ describe("TaskApp", () => {
 
     expect(await screen.findByRole("dialog", { name: "Markdown preview" })).toBeInTheDocument();
     expect(screen.getByText(/- \[x\] Plan MVP/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Copy markdown" }));
+    expect(writeText).toHaveBeenCalledWith(expect.stringContaining("- [x] Plan MVP"));
+    expect(
+      await within(screen.getByRole("dialog", { name: "Markdown preview" })).findByRole("status"),
+    ).toHaveTextContent("Markdown copied");
     fireEvent.keyDown(screen.getByRole("dialog", { name: "Markdown preview" }), { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Markdown preview" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Export options" })).toBeInTheDocument();
@@ -201,6 +208,8 @@ describe("TaskApp", () => {
   });
 
   it("previews JSON scoped to the currently open project with its complete task data", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
     window.history.replaceState({}, "", "/?project=project-1");
     const projectTask = task({
       id: "project-task",
@@ -234,6 +243,9 @@ describe("TaskApp", () => {
     const jsonDialog = await screen.findByRole("dialog", { name: "JSON preview" });
     const jsonText = jsonDialog.querySelector("pre")?.textContent;
     if (jsonText === null || jsonText === undefined) throw new Error("Missing scoped JSON preview");
+    await userEvent.click(within(jsonDialog).getByRole("button", { name: "Copy JSON" }));
+    expect(writeText).toHaveBeenCalledWith(jsonText);
+    expect(await within(jsonDialog).findByRole("status")).toHaveTextContent("JSON copied");
     const exported = JSON.parse(jsonText) as {
       scope: { type: string; title: string };
       project: {

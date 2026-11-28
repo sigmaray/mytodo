@@ -215,12 +215,35 @@ export const TaskAppOverlays = ({
                   ? "advanced markdown"
                   : (markdownModal.format ?? "markdown")}
               </h2>
-              <button type="button" onClick={() => setMarkdownModal(null)}>
-                <X size={16} aria-hidden="true" />
-                Close
-              </button>
+              <div className="markdown-modal-actions">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await copyText(markdownModal.markdown);
+                    setCopyStatus(
+                      markdownModal.format === "json"
+                        ? "JSON copied"
+                        : markdownModal.format === "advanced-markdown"
+                          ? "Advanced markdown copied"
+                          : "Markdown copied",
+                    );
+                  }}
+                >
+                  <ClipboardCopy size={16} aria-hidden="true" />
+                  Copy {markdownModal.format === "json" ? "JSON" : "markdown"}
+                </button>
+                <button type="button" onClick={() => setMarkdownModal(null)}>
+                  <X size={16} aria-hidden="true" />
+                  Close
+                </button>
+              </div>
             </header>
             <pre>{markdownModal.markdown}</pre>
+            {copyStatus.length > 0 ? (
+              <p className="export-copy-status" role="status">
+                {copyStatus}
+              </p>
+            ) : null}
           </section>
         </FloatingFocusManager>
       </FloatingOverlay>

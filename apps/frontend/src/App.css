@@ -792,6 +792,11 @@ h1 {
   font-size: 1.2rem;
 }
 
+.markdown-modal-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .markdown-modal-header button {
   display: inline-flex;
   align-items: center;

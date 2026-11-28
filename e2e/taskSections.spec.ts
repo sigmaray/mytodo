@@ -123,11 +123,23 @@ test("creates projects, sections, subtasks, and exports markdown", async ({ cont
   const projectMarkdown = (await markdownPreview.locator("pre").textContent()) ?? "";
   expect(projectMarkdown.match(/^# /gm)).toHaveLength(1);
   expect(projectMarkdown).toContain(`## ${projectSection}`);
+  await markdownPreview.getByRole("button", { name: "Copy markdown" }).click();
+  await expect(markdownPreview.getByRole("status")).toHaveText("Markdown copied");
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(projectMarkdown);
   await page.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("dialog", { name: "Export options" })).toBeVisible();
+  await page.getByRole("button", { name: "Preview JSON" }).click();
+  const jsonPreview = page.getByRole("dialog", { name: "JSON preview" });
+  const projectJson = (await jsonPreview.locator("pre").textContent()) ?? "";
+  await jsonPreview.getByRole("button", { name: "Copy JSON" }).click();
+  await expect(jsonPreview.getByRole("status")).toHaveText("JSON copied");
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(projectJson);
+  await page.getByRole("button", { name: "Close" }).click();
   await page.getByRole("button", { name: "Preview advanced markdown" }).click();
   const advancedProjectPreview = page.getByRole("dialog", { name: "Advanced markdown preview" });
   await expect(advancedProjectPreview).toContainText(projectTask);
+  await advancedProjectPreview.getByRole("button", { name: "Copy markdown" }).click();
+  await expect(advancedProjectPreview.getByRole("status")).toHaveText("Advanced markdown copied");
   await page.getByRole("button", { name: "Close" }).click();
   await page.getByRole("button", { name: "Close export options" }).click();
 
