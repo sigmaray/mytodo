@@ -46,7 +46,7 @@ test("keeps the quick edit Location dropdown available until a destination is se
 }, testInfo) => {
   const api = createE2eApi(page.request);
   const projectTitle = `Location picker project ${testInfo.workerIndex}-${Date.now()}`;
-  const project = await api.createProject(projectTitle);
+  await api.createProject(projectTitle);
   const title = `Location picker task ${testInfo.workerIndex}-${Date.now()}`;
   const task = await api.createTask(title);
 
@@ -55,10 +55,19 @@ test("keeps the quick edit Location dropdown available until a destination is se
   await row.getByRole("button", { name: `Edit task ${title}` }).click();
   await expect(row).toHaveAttribute("draggable", "false");
   const locationPicker = row.getByRole("combobox", { name: `Move ${title} to` });
-  await locationPicker.click();
-  await expect(locationPicker).toBeVisible();
-  await locationPicker.selectOption(`project:${project.id}`);
-  await expect(locationPicker).toHaveValue(`project:${project.id}`);
+  const bounds = await locationPicker.boundingBox();
+  if (bounds === null) throw new Error("Location picker must be visible before opening");
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+  await page.mouse.down();
+  const locations = row.getByRole("listbox", { name: `Location for ${title}` });
+  await expect(locations).toBeHidden();
+  await page.mouse.up();
+  await expect(locations).toBeVisible();
+  await expect(locationPicker).toBeFocused();
+  await expect(row.getByRole("button", { name: "Save" })).toBeVisible();
+  await locations.getByRole("option", { name: projectTitle }).click();
+  await expect(locationPicker).toContainText(projectTitle);
+  await expect(locations).toBeHidden();
   await row.getByRole("button", { name: "Save" }).click();
 
   await page.getByRole("link", { name: projectTitle, exact: true }).click();

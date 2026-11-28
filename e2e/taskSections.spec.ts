@@ -104,9 +104,11 @@ test("creates projects, sections, subtasks, and exports markdown", async ({ cont
 
   await page.getByRole("button", { name: `Edit task ${projectTask}` }).click();
   await expect(page.getByLabel(`Edit ${projectTask}`)).toHaveJSProperty("tagName", "TEXTAREA");
+  await page.getByRole("combobox", { name: `Move ${projectTask} to` }).click();
   await page
-    .getByLabel(`Move ${projectTask} to`)
-    .selectOption({ label: `${projectTitle} edited / ${projectSection}` });
+    .getByRole("listbox", { name: `Location for ${projectTask}` })
+    .getByRole("option", { name: `${projectTitle} edited / ${projectSection}` })
+    .click();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByLabel(`Section ${projectSection}`).getByText(projectTask)).toBeVisible();
 
@@ -160,7 +162,11 @@ test("creates projects, sections, subtasks, and exports markdown", async ({ cont
     /drop-active/,
   );
   await page.getByRole("button", { name: `Edit task ${inboxTask}` }).click();
-  await page.getByLabel(`Move ${inboxTask} to`).selectOption({ label: `Inbox / ${sectionTitle} edited` });
+  await page.getByRole("combobox", { name: `Move ${inboxTask} to` }).click();
+  await page
+    .getByRole("listbox", { name: `Location for ${inboxTask}` })
+    .getByRole("option", { name: `Inbox / ${sectionTitle} edited` })
+    .click();
   await page.getByRole("button", { name: "Save" }).click();
 
   await expect(page.getByLabel(`Section ${sectionTitle} edited`).getByText(inboxTask)).toBeVisible();

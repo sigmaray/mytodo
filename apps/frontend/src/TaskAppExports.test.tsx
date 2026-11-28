@@ -98,7 +98,8 @@ describe("TaskApp", () => {
 
     await screen.findByText("Plan MVP");
     await userEvent.click(screen.getByRole("button", { name: "Edit task Plan MVP" }));
-    await userEvent.selectOptions(screen.getByLabelText("Move Plan MVP to"), "project:project-1");
+    await userEvent.click(screen.getByRole("combobox", { name: "Move Plan MVP to" }));
+    await userEvent.click(screen.getByRole("option", { name: "Roadmap" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(updateTask).toHaveBeenCalledWith("1", { title: "Plan MVP" }));

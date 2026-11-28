@@ -85,7 +85,11 @@ describe("TaskApp", () => {
   it("keeps the quick edit Location dropdown open and usable", async () => {
     renderApp({
       ...baseApi([task({ id: "task-1", title: "Plan release" })]),
-      listProjects: async () => [project({ id: "project-1", title: "Roadmap" })],
+      listProjects: async () => [
+        project({ id: "project-1", title: "Roadmap" }),
+        project({ id: "project-2", title: "Research", parentId: "project-1" }),
+      ],
+      listSections: async () => [section({ id: "section-1", title: "Next", projectId: "project-1" })],
     });
 
     await screen.findByRole("link", { name: "Plan release" });
@@ -93,10 +97,19 @@ describe("TaskApp", () => {
     await userEvent.click(await within(row).findByRole("button", { name: "Edit task Plan release" }));
     const locationPicker = within(row).getByRole("combobox", { name: "Move Plan release to" });
     await userEvent.click(locationPicker);
-
-    expect(locationPicker).toBeVisible();
-    await userEvent.selectOptions(locationPicker, "project:project-1");
-    expect(locationPicker).toHaveValue("project:project-1");
+    const locations = within(row).getByRole("listbox", { name: "Location for Plan release" });
+    expect(locationPicker).toHaveFocus();
+    expect(locations).toBeVisible();
+    const rootProjectOption = within(locations).getByRole("option", { name: "Roadmap" });
+    const nestedProjectOption = within(locations).getByRole("option", { name: "Research" });
+    const sectionOption = within(locations).getByRole("option", { name: "Roadmap / Next" });
+    expect(rootProjectOption.tagName).toBe("DIV");
+    expect(rootProjectOption).toHaveStyle({ paddingLeft: "25px", textAlign: "left" });
+    expect(nestedProjectOption).toHaveStyle({ paddingLeft: "41px", textAlign: "left" });
+    expect(sectionOption).toHaveStyle({ paddingLeft: "41px", textAlign: "left" });
+    await userEvent.click(within(locations).getByRole("option", { name: "Roadmap" }));
+    expect(locationPicker).toHaveTextContent("Roadmap");
+    expect(within(row).queryByRole("listbox")).not.toBeInTheDocument();
     expect(within(row).getByRole("button", { name: "Save" })).toBeVisible();
   });
 

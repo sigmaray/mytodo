@@ -48,6 +48,38 @@ export const taskPlacement = (task: TaskNode) =>
       ? projectPlacement(task.projectId)
       : inboxPlacement;
 
+/** A selectable Inbox, project, or section destination.
+ * @property {string} value Encoded destination identifier.
+ * @property {string} label Destination name displayed to the user.
+ * @property {number} indentLevel Visual nesting depth in the location menu.
+ */
+export type PlacementOption = {
+  value: string;
+  label: string;
+  indentLevel: number;
+};
+
+/** Counts a project's ancestors while stopping safely if malformed data contains a cycle.
+ * @param {Project} project Project whose depth is measured.
+ * @param {Array<Project>} projects Projects available for resolving ancestors.
+ * @returns {number} Number of ancestors above the project.
+ */
+const projectAncestorCount = (project: Project, projects: Array<Project>): number => {
+  let parentId = project.parentId;
+  let ancestorCount = 0;
+  const visited = new Set<ProjectId>([project.id]);
+
+  while (parentId !== null && !visited.has(parentId)) {
+    visited.add(parentId);
+    const parent = projects.find((candidate) => candidate.id === parentId);
+    if (parent === undefined) break;
+    ancestorCount += 1;
+    parentId = parent.parentId;
+  }
+
+  return ancestorCount;
+};
+
 /**
  * Parses a placement identifier to determine the destination project or section.
  *
@@ -76,29 +108,32 @@ export const parsePlacement = (
 };
 
 /**
- * Builds sorted labels for all available task creation placements.
+ * Builds sorted options for all available task creation placements.
  *
  * @param {Array<Project>} projects
  * @param {Array<Section>} sections
- * @returns {Array<{ value: string; label: string }>}
+ * @returns {Array<PlacementOption>} Destinations with their visual nesting depth.
  */
 export const createPlacementOptions = (
   projects: Array<Project>,
   sections: Array<Section>,
-): Array<{ value: string; label: string }> =>
+): Array<PlacementOption> =>
   [
-    { value: inboxPlacement, label: "Inbox" },
+    { value: inboxPlacement, label: "Inbox", indentLevel: 0 },
     ...sections.map((section) => {
-      const projectTitle =
-        section.projectId === null
-          ? "Inbox"
-          : (projects.find((project) => project.id === section.projectId)?.title ?? "Project");
+      const project = projects.find((candidate) => candidate.id === section.projectId);
+      const projectTitle = section.projectId === null ? "Inbox" : (project?.title ?? "Project");
       return {
         value: sectionPlacement(section.id),
         label: `${projectTitle} / ${section.title}`,
+        indentLevel: project === undefined ? 1 : 2 + projectAncestorCount(project, projects),
       };
     }),
-    ...projects.map((project) => ({ value: projectPlacement(project.id), label: project.title })),
+    ...projects.map((project) => ({
+      value: projectPlacement(project.id),
+      label: project.title,
+      indentLevel: 1 + projectAncestorCount(project, projects),
+    })),
   ].sort(
     (left, right) =>
       left.label.localeCompare(right.label, undefined, { sensitivity: "base" }) ||

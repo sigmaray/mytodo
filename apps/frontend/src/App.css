@@ -674,6 +674,15 @@ h1 {
   font-size: 0.85rem;
 }
 
+.quick-edit-location { position: relative; min-width: 0; }
+.quick-edit-location-trigger { display: flex; width: 100%; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+.quick-edit-location-trigger > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-edit-location-options { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; display: grid; width: max(100%, 220px); max-height: 240px; overflow: auto; padding: 4px; border: 1px solid #d7d0ca; border-radius: 8px; background: #fff; box-shadow: 0 8px 24px #221f1f24; }
+.quick-edit-location-options [role="option"] { display: block; width: 100%; padding: 7px 9px; color: inherit; text-align: left; white-space: normal; cursor: pointer; }
+.quick-edit-location-options [role="option"][aria-selected="true"] { color: #a5362a; background: #f7eeeb; }
+.quick-edit-location-options [role="option"]:hover,
+.quick-edit-location-options [role="option"]:focus-visible { background: #f2f1f0; outline: none; }
+
 .edit-panel input,
 .edit-panel textarea,
 .edit-panel select,
