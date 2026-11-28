@@ -1,5 +1,16 @@
 # Project Memory
 
+## 2026-11-28 — Документировать Playwright helper API
+
+- `/api/playwright/reset`, `/api/playwright/tables/{table}` и `/api/playwright/entities/{entity}` включены в OpenAPI; полнота теперь исключает только GET `/docs` и `/openapi.json`.
+- Добавлены и повторно используются Zod-схемы для допустимых тестовых таблиц и сущностей, comment JSON и multipart attachment fixture. Параметры entity/table и body описаны в Swagger.
+- Проверки прошли: backend (36 тестов), полный E2E (40), lint, format:check, build, diff check. Временная PostgreSQL остановлена и удалена.
+
+## 2026-11-28 — Проверять полноту OpenAPI по маршрутам Hono
+
+- В backend тест добавлено сравнение фактически смонтированных Hono операций с парами `method + path` из OpenAPI. Для проверки подключаются также условные `/tools-api` и E2E API; на момент этой записи `/api/playwright/*` были осознанно исключены, затем добавлены в спецификацию.
+- Database tools добавлены в спецификацию; `/tools-api/records` использует общую Zod-схему query-параметра `limit` для обработки и документации. Проверки прошли: backend 36 тестов, lint, format:check, build.
+
 ## 2026-11-28 — Устранить нестабильную проверку комментариев в E2E
 
 - В `taskDetails.spec.ts` после сохранения редактирования комментария ожидание теперь проверяет точный текст внутри `.comment-markdown`, а не общий текст карточки, который мог включать значение редактируемого поля. Итоговая проверка также не зависит от порядка комментариев.

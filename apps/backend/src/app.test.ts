@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { createApp } from "./app";
 import { cleanupTestResources, createTestAgent } from "./appTestUtils";
 
 afterEach(cleanupTestResources);
@@ -23,6 +24,49 @@ describe("API documentation", () => {
     expect(specification.body.components.securitySchemes.sessionCookie.in).toBe("cookie");
     expect(documentation.text).toContain("SwaggerUIBundle");
     expect(documentation.text).toContain("/openapi.json");
+  });
+
+  it("documents every registered API route except documentation pages", async () => {
+    const app = createApp(undefined, {
+      databaseUrl: "postgres://todoist:todoist@127.0.0.1:1/openapi-route-check",
+      playwrightApiEnabled: true,
+    });
+    const response = await app.request("/openapi.json");
+    const { paths } = (await response.json()) as {
+      paths: Record<
+        string,
+        Record<
+          string,
+          {
+            requestBody?: { content: Record<string, unknown> };
+            parameters?: Array<{ schema: { enum: Array<string> } }>;
+          }
+        >
+      >;
+    };
+    const documentedOperations = Object.entries(paths).flatMap(([path, operations]) =>
+      Object.keys(operations).map((method) => `${method.toUpperCase()} ${path}`),
+    );
+    const intentionallyUndocumentedRoutes = ["GET /docs", "GET /openapi.json"];
+    const registeredOperations = app.routes
+      .filter(({ method, path }) => {
+        if (method === "ALL") return false;
+        const openApiPath = path.replace(/:([A-Za-z0-9_]+)/g, "{$1}");
+        return !intentionallyUndocumentedRoutes.includes(`${method} ${openApiPath}`);
+      })
+      .map(({ method, path }) => `${method} ${path.replace(/:([A-Za-z0-9_]+)/g, "{$1}")}`);
+
+    expect(response.status).toBe(200);
+    expect([...new Set(documentedOperations)].sort()).toEqual([...new Set(registeredOperations)].sort());
+    expect(paths["/api/playwright/entities/{entity}"].post.requestBody?.content).toHaveProperty(
+      "multipart/form-data",
+    );
+    expect(paths["/api/playwright/tables/{table}"].delete.parameters?.[0]?.schema.enum).toEqual([
+      "tasks",
+      "task_comments",
+      "sections",
+      "projects",
+    ]);
   });
 });
 

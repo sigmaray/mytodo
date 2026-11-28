@@ -5,13 +5,19 @@ import { z } from "zod";
 import { defaultAdminUserId } from "./users";
 
 /** Validates a table name selected by the administrator in database tools. */
-const tableSchema = z.object({
+export const tableSchema = z.object({
   table: z.string().trim().min(1),
 });
 
 /** Validates an SQL query submitted through the administration tools panel. */
-const querySchema = z.object({
+export const querySchema = z.object({
   sql: z.string().trim().min(1),
+});
+/** Validates the optional row limit accepted by the database records endpoint.
+ * @property {"10" | "100" | "all"} [limit] - Maximum rows to return, or all rows.
+ */
+export const recordsQuerySchema = z.object({
+  limit: z.enum(["10", "100", "all"]).optional(),
 });
 
 /** Allowed SQL identifier syntax before escaping. */
@@ -222,13 +228,13 @@ export const createToolsRouter = (databaseUrl: string, mode: string) => {
   router.get("/records/:table", async (context) => {
     /** Validate the table name and limit the allowed result size before querying SQL. */
     const table = context.req.param("table");
-    const limitParam = context.req.query("limit") ?? "10";
+    const query = recordsQuerySchema.safeParse(context.req.query());
+    if (!query.success) return context.json({ error: "Limit must be 10, 100, or all" }, 400);
+    const limitParam = query.data.limit ?? "10";
     const limit = limitParam === "all" ? null : Number(limitParam);
     const tables = await listTables(sql);
     if (!tableNamePattern.test(table) || !tables.some((item) => item.table_name === table))
       return context.json({ error: "Unknown table" }, 404);
-    if (limit !== null && limit !== 10 && limit !== 100)
-      return context.json({ error: "Limit must be 10, 100, or all" }, 400);
     /** For predictable results, sort by created_at or id when that column exists. */
     const columns = await sql<
       { column_name: string }[]

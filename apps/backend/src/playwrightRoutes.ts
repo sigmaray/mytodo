@@ -1,8 +1,40 @@
 import postgres from "postgres";
 import { z } from "zod";
 import { createProjectSchema, createSectionSchema, createTaskSchema, parseJson } from "./appSchemas";
+import { extendZodWithOpenApi } from "@asteasolutions/zod-to-openapi";
 import type { AppHono, RepositoryForUser } from "./appTypes";
 import type { AttachmentStorage } from "./attachmentStorage";
+
+extendZodWithOpenApi(z);
+
+/** Validates the test database tables that can be cleared through the helper API. */
+export const playwrightTableParamsSchema = z.object({
+  table: z.enum(["tasks", "task_comments", "sections", "projects"]),
+});
+
+/** Validates the supported entity names accepted by the helper API. */
+export const playwrightEntityParamsSchema = z.object({
+  entity: z.enum(["task", "project", "section", "comment", "attachment"]),
+});
+
+/** Validates JSON comment fixtures created by Playwright scenarios.
+ * @property {string} taskId - ID of the task receiving the comment.
+ * @property {string} body - Non-empty comment text.
+ */
+export const playwrightCommentSchema = z
+  .object({ taskId: z.string().min(1), body: z.string().max(5000).default("") })
+  .refine((value) => value.body.trim().length > 0);
+
+/** Describes the multipart attachment fixture payload accepted by the helper API.
+ * @property {string} taskId - ID of the task receiving the attachment.
+ * @property {string} [body] - Optional comment text associated with the file.
+ * @property {Array<File>} files - Exactly one file up to 10 MB.
+ */
+export const playwrightAttachmentFormSchema = z.object({
+  taskId: z.string(),
+  body: z.string().max(5000).default(""),
+  files: z.array(z.any().openapi({ type: "string", format: "binary" })).length(1),
+});
 
 /**
  * Registers private helper routes used to prepare Playwright scenarios.
@@ -99,15 +131,18 @@ export const registerPlaywrightRoutes = (
 
   app.delete("/api/playwright/tables/:table", async (context) => {
     /** Delete records only from a table that passed the allowlist check. */
-    const table = context.req.param("table");
-    if (!Object.hasOwn(testTables, table)) return context.json({ error: "Unsupported test table" }, 400);
+    const result = playwrightTableParamsSchema.safeParse({ table: context.req.param("table") });
+    if (!result.success) return context.json({ error: "Unsupported test table" }, 400);
+    const table = result.data.table;
     const deleted = await clearTestTable(table as keyof typeof testTables, context.get("userId"));
     return context.json({ table, deleted });
   });
 
   app.post("/api/playwright/entities/:entity", async (context) => {
     /** Create a supported test entity from the validated request body. */
-    const entity = context.req.param("entity");
+    const entityResult = playwrightEntityParamsSchema.safeParse({ entity: context.req.param("entity") });
+    if (!entityResult.success) return context.json({ error: "Unsupported test entity" }, 400);
+    const entity = entityResult.data.entity;
     const taskRepository = repositoryFor(context.get("userId"));
     if (entity === "task") {
       const result = createTaskSchema.safeParse(await parseJson(context.req.raw));
@@ -161,10 +196,7 @@ export const registerPlaywrightRoutes = (
       return context.json({ section }, 201);
     }
     if (entity === "comment") {
-      const result = z
-        .object({ taskId: z.string().min(1), body: z.string().max(5000).default("") })
-        .refine((value) => value.body.trim().length > 0)
-        .safeParse(await parseJson(context.req.raw));
+      const result = playwrightCommentSchema.safeParse(await parseJson(context.req.raw));
       if (!result.success) return context.json({ error: "Invalid comment payload" }, 400);
       const task = (await taskRepository.list()).find((item) => item.id === result.data.taskId);
       if (task === undefined) return context.json({ error: "Task not found" }, 404);
@@ -189,12 +221,14 @@ export const registerPlaywrightRoutes = (
       const body = String(form.get("body") ?? "").trim();
       const task = (await taskRepository.list()).find((item) => item.id === taskId);
       if (task === undefined) return context.json({ error: "Task not found" }, 404);
-      const files = form
-        .getAll("files")
-        .filter((entry): entry is File => entry instanceof File && entry.size > 0);
-      if (files.length !== 1 || body.length > 5000 || files[0]!.size > 10 * 1024 * 1024)
+      const formResult = playwrightAttachmentFormSchema.safeParse({
+        taskId,
+        body,
+        files: form.getAll("files").filter((entry): entry is File => entry instanceof File && entry.size > 0),
+      });
+      if (!formResult.success || body.length > 5000 || formResult.data.files[0]!.size > 10 * 1024 * 1024)
         return context.json({ error: "One attachment up to 10 MB is required" }, 400);
-      const file = files[0]!;
+      const file = formResult.data.files[0]!;
       const [attachment] = await attachmentStorage.saveMany([file]);
       const comment = {
         id: crypto.randomUUID(),

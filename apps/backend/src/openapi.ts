@@ -21,6 +21,13 @@ import {
   patchTaskSchema,
   reorderProjectSchema,
 } from "./taskRoutes";
+import {
+  playwrightAttachmentFormSchema,
+  playwrightCommentSchema,
+  playwrightEntityParamsSchema,
+  playwrightTableParamsSchema,
+} from "./playwrightRoutes";
+import { querySchema, recordsQuerySchema, tableSchema } from "./tools";
 import type { AppHono } from "./appTypes";
 
 extendZodWithOpenApi(z);
@@ -46,22 +53,36 @@ const registerOperation = (
   statuses: Array<number>,
   authenticated = true,
   contentType = "application/json",
+  query: z.AnyZodObject | undefined = undefined,
+  paramsSchema: z.AnyZodObject | undefined = undefined,
+  additionalBodyContent: Record<string, z.ZodTypeAny> = {},
 ): void => {
+  const params = Object.fromEntries(
+    Array.from(path.matchAll(/\{([^}]+)\}/g), ([, name]) => [name, z.string()]),
+  ) as Record<string, z.ZodString>;
+  const request = {
+    ...(Object.keys(params).length === 0 ? {} : { params: paramsSchema ?? z.object(params) }),
+    ...(query === undefined ? {} : { query }),
+    ...(body === undefined && Object.keys(additionalBodyContent).length === 0
+      ? {}
+      : {
+          body: {
+            content: {
+              ...(body === undefined ? {} : { [contentType]: { schema: body } }),
+              ...Object.fromEntries(
+                Object.entries(additionalBodyContent).map(([mediaType, schema]) => [mediaType, { schema }]),
+              ),
+            },
+          },
+        }),
+  };
   registry.registerPath({
     method,
     path,
     summary,
     tags: [tag],
     ...(authenticated ? { security: [{ sessionCookie: [] }] } : {}),
-    ...(path.includes("{id}") ? { request: { params: z.object({ id: z.string() }) } } : {}),
-    ...(body === undefined
-      ? {}
-      : {
-          request: {
-            ...(path.includes("{id}") ? { params: z.object({ id: z.string() }) } : {}),
-            body: { content: { [contentType]: { schema: body } } },
-          },
-        }),
+    ...(Object.keys(request).length === 0 ? {} : { request }),
     responses: Object.fromEntries(
       statuses.map((status) => [status, { description: responseDescription(status) }]),
     ),
@@ -263,6 +284,106 @@ registerOperation(
   "Sections",
   reorderProjectSchema,
   [200, 400, 404],
+);
+registerOperation(
+  "get",
+  "/tools-api/tables",
+  "List database tables (administrator, development only)",
+  "Database tools",
+  undefined,
+  [200, 403, 404],
+);
+registerOperation(
+  "get",
+  "/tools-api/records/{table}",
+  "Read database records (administrator, development only)",
+  "Database tools",
+  undefined,
+  [200, 400, 403, 404],
+  true,
+  "application/json",
+  recordsQuerySchema,
+);
+registerOperation(
+  "post",
+  "/tools-api/clear-table",
+  "Clear one database table (administrator, development only)",
+  "Database tools",
+  tableSchema,
+  [200, 400, 403, 404],
+);
+registerOperation(
+  "post",
+  "/tools-api/clear-all",
+  "Clear application data (administrator, development only)",
+  "Database tools",
+  undefined,
+  [200, 403, 404],
+);
+registerOperation(
+  "post",
+  "/tools-api/drop-all",
+  "Drop application tables (administrator, development only)",
+  "Database tools",
+  undefined,
+  [200, 403, 404],
+);
+registerOperation(
+  "post",
+  "/tools-api/migrate",
+  "Run database migrations (administrator, development only)",
+  "Database tools",
+  undefined,
+  [200, 403, 404],
+);
+registerOperation(
+  "post",
+  "/tools-api/seed",
+  "Seed sample data (administrator, development only)",
+  "Database tools",
+  undefined,
+  [200, 403, 404],
+);
+registerOperation(
+  "post",
+  "/tools-api/query",
+  "Run a diagnostic SQL query (administrator, development only)",
+  "Database tools",
+  querySchema,
+  [200, 400, 403, 404],
+);
+registerOperation(
+  "post",
+  "/api/playwright/reset",
+  "Reset test data for the current user (Playwright helper)",
+  "Playwright helpers",
+  undefined,
+  [200, 401, 503],
+);
+registerOperation(
+  "delete",
+  "/api/playwright/tables/{table}",
+  "Clear an allowed table for the current user (Playwright helper)",
+  "Playwright helpers",
+  undefined,
+  [200, 400, 401, 503],
+  true,
+  "application/json",
+  undefined,
+  playwrightTableParamsSchema,
+);
+registerOperation(
+  "post",
+  "/api/playwright/entities/{entity}",
+  "Create a test entity for the current user (Playwright helper)",
+  "Playwright helpers",
+  z.union([createTaskBody, createProjectBody, createSectionBody, playwrightCommentSchema]),
+  [201, 400, 401, 404, 503],
+  true,
+  "application/json",
+  undefined,
+  playwrightEntityParamsSchema,
+  { "multipart/form-data": playwrightAttachmentFormSchema },
 );
 
 /** Creates the OpenAPI document from registered Zod contracts and route metadata.
