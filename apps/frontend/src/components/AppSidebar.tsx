@@ -19,7 +19,7 @@ import type { ReactElement, UIEvent } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import type { ApplicationApi } from "../api";
-import { projectTreeOrder } from "../projectTree";
+import { projectTreeOrder, visibleProjectTree } from "../projectTree";
 import {
   authStatusQueryKey,
   projectQueryKey,
@@ -163,7 +163,7 @@ export const AppSidebar = ({
   const allProjects = projectsQuery.data ?? [];
   const projectArchivingEnabled = authStatus.data?.projectArchivingEnabled === true;
   const activeProjects = allProjects.filter((project) => !projectArchivingEnabled || !project.archived);
-  const navigationProjects = projectTreeOrder(activeProjects);
+  const navigationProjects = visibleProjectTree(projectTreeOrder(activeProjects));
   const allTasks = tasksQuery.data ?? [];
   const allSections = sectionsQuery.data ?? [];
   const closeSidebar = () => setMobileSidebarOpen(false);

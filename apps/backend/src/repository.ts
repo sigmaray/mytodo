@@ -120,6 +120,8 @@ export type TaskRepository = {
       title?: string;
 
       description?: string;
+
+      isExpanded?: boolean;
     },
   ) => Promise<Project | null>;
 

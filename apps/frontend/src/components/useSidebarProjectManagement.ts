@@ -66,6 +66,9 @@ export const useSidebarProjectManagement = ({
   const [openProjectMenuId, setOpenProjectMenuId] = useState<ProjectId | null>(null);
   const [openProjectMenuDirection, setOpenProjectMenuDirection] = useState<"up" | "down">("down");
   const draggedProjectRef = useRef<ProjectId | null>(null);
+  const projectPointerStartRef = useRef<{ id: ProjectId; x: number; y: number } | null>(null);
+  const projectPointerDragRef = useRef(false);
+  const suppressProjectClickRef = useRef(false);
   const mobileProjectDropRef = useRef<{
     id: ProjectId;
     position: "before" | "after" | "inside";
@@ -116,19 +119,25 @@ export const useSidebarProjectManagement = ({
     const ratio = rect.height > 0 ? (clientY - rect.top) / rect.height : 0.5;
     return ratio < 0.2 ? ("before" as const) : ratio > 0.8 ? ("after" as const) : ("inside" as const);
   };
-  const beginProjectDrag = (project: Project) => (event: ReactPointerEvent<HTMLButtonElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
+  const beginProjectDrag = (project: Project) => (event: ReactPointerEvent<HTMLAnchorElement>) => {
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    draggedProjectRef.current = project.id;
+    projectPointerStartRef.current = { id: project.id, x: event.clientX, y: event.clientY };
+    projectPointerDragRef.current = false;
     mobileProjectDropRef.current = null;
-    setDraggingProjectId(project.id);
-    setActiveProjectDrop(null);
   };
-  const moveProjectDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    const sourceId = draggedProjectRef.current;
-    if (sourceId === null) return;
+  const moveProjectDrag = (event: ReactPointerEvent<HTMLAnchorElement>) => {
+    const start = projectPointerStartRef.current;
+    if (start === null) return;
+    if (!projectPointerDragRef.current && Math.hypot(event.clientX - start.x, event.clientY - start.y) < 8)
+      return;
     event.preventDefault();
+    if (!projectPointerDragRef.current) {
+      projectPointerDragRef.current = true;
+      draggedProjectRef.current = start.id;
+      setDraggingProjectId(start.id);
+      setActiveProjectDrop(null);
+    }
+    const sourceId = start.id;
     const element = document.elementFromPoint(event.clientX, event.clientY);
     const row =
       element instanceof Element ? element.closest<HTMLElement>(".project-nav-row[data-project-id]") : null;
@@ -149,8 +158,15 @@ export const useSidebarProjectManagement = ({
     mobileProjectDropRef.current = drop;
     setActiveProjectDrop(drop);
   };
-  const finishProjectDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
-    const sourceId = draggedProjectRef.current;
+  const finishProjectDrag = (event: ReactPointerEvent<HTMLAnchorElement>) => {
+    const sourceId = projectPointerDragRef.current ? draggedProjectRef.current : null;
+    projectPointerStartRef.current = null;
+    projectPointerDragRef.current = false;
+    if (sourceId === null) return;
+    suppressProjectClickRef.current = true;
+    window.setTimeout(() => {
+      suppressProjectClickRef.current = false;
+    }, 0);
     const rememberedDrop = mobileProjectDropRef.current;
     const element = document.elementFromPoint(event.clientX, event.clientY);
     const row =
@@ -168,10 +184,31 @@ export const useSidebarProjectManagement = ({
       void commitProjectDrop(sourceId, target, position);
   };
   const cancelProjectDrag = () => {
+    projectPointerStartRef.current = null;
+    projectPointerDragRef.current = false;
     draggedProjectRef.current = null;
     mobileProjectDropRef.current = null;
     setDraggingProjectId(null);
     setActiveProjectDrop(null);
+  };
+  /** Persists a project's expanded state and updates the sidebar immediately.
+   * @param project Project whose child visibility should be toggled.
+   * @returns A promise resolved after the server confirms or rejects the update.
+   */
+  const toggleProjectExpanded = async (project: Project): Promise<void> => {
+    if (api === null) return;
+    const isExpanded = !project.isExpanded;
+    queryClient.setQueryData<Array<Project>>(projectQueryKey, (current) =>
+      current?.map((item) => (item.id === project.id ? { ...item, isExpanded } : item)),
+    );
+    try {
+      const updated = await api.updateProject(project.id, { isExpanded });
+      queryClient.setQueryData<Array<Project>>(projectQueryKey, (current) =>
+        current?.map((item) => (item.id === updated.id ? updated : item)),
+      );
+    } catch {
+      await queryClient.invalidateQueries({ queryKey: projectQueryKey });
+    }
   };
   const markProjectDrop = (target: Project) => (event: DragEvent<HTMLElement>) => {
     const sourceId = event.dataTransfer.getData("application/x-project-id") || draggedProjectRef.current;
@@ -278,6 +315,7 @@ export const useSidebarProjectManagement = ({
     setOpenProjectMenuDirection,
     draggedProjectRef,
     mobileProjectDropRef,
+    suppressProjectClickRef,
     projectCreateInputRef,
     selectProject,
     goToProject,
@@ -294,5 +332,6 @@ export const useSidebarProjectManagement = ({
     duplicateProject,
     archiveProject,
     deleteProject,
+    toggleProjectExpanded,
   };
 };

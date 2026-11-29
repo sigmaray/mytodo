@@ -50,6 +50,7 @@ export const savedComments = (comments: Array<TaskCommentInput> = []): Array<Com
 export const project = (values: Partial<Project> & Pick<Project, "id" | "title">): Project => ({
   description: "",
   archived: false,
+  isExpanded: true,
   parentId: null,
   lexicalOrder: "U",
   createdAt: "2026-01-01T00:00:00.000Z",
@@ -119,6 +120,7 @@ export const baseApi = (tasks: Array<TaskNode>): ApplicationApi => ({
     title,
     description: "",
     archived: false,
+    isExpanded: true,
     parentId: null,
     lexicalOrder: "U",
     createdAt: "2026-01-01T00:00:00.000Z",
@@ -127,7 +129,12 @@ export const baseApi = (tasks: Array<TaskNode>): ApplicationApi => ({
   reorderProject: async (id) => project({ id, title: "Reordered" }),
   moveProject: async (id, parentId) => project({ id, title: "Project", parentId }),
   updateProject: async (id, patch) =>
-    project({ id, title: patch.title ?? "Project", description: patch.description ?? "" }),
+    project({
+      id,
+      title: patch.title ?? "Project",
+      description: patch.description ?? "",
+      isExpanded: patch.isExpanded ?? true,
+    }),
   getInboxDescription: async () => "",
   updateInboxDescription: async () => undefined,
   duplicateProject: async (id) => project({ id: `${id}-copy`, title: "Project copy" }),

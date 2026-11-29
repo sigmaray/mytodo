@@ -85,6 +85,7 @@ export const sessions = pgTable(
  * @property {string} title - Project name.
  * @property {string} description - Project description, empty by default.
  * @property {string} archived - Whether the project is archived.
+ * @property {string} isExpanded - Whether child projects are shown in the project tree.
  * @property {string} parentId - Parent project for nested projects.
  * @property {string} lexicalOrder - Fractional sort key among neighboring projects.
  * @property {string} createdAt - Record creation time.
@@ -102,6 +103,8 @@ export const projects = pgTable(
     description: text("description").notNull().default(""),
 
     archived: boolean("archived").notNull().default(false),
+
+    isExpanded: boolean("is_expanded").notNull().default(true),
 
     parentId: text("parent_id"),
 

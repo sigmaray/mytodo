@@ -51,6 +51,7 @@ const migrationFiles = [
   new URL("../drizzle/0008_data_integrity.sql", import.meta.url),
   new URL("../drizzle/0009_database_constraints_and_indexes.sql", import.meta.url),
   new URL("../drizzle/0010_uuid_user_ids.sql", import.meta.url),
+  new URL("../drizzle/0011_project_expansion.sql", import.meta.url),
 ];
 /** Account and session tables that data tools must not clear. */
 const protectedTables = ["sessions", "users"];

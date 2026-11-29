@@ -139,6 +139,7 @@ export const createMemoryTaskRepository = (initialTasks: Array<Task> = []): Task
         title,
         description: "",
         archived: false,
+        isExpanded: true,
         parentId: null,
         lexicalOrder: generateLexicalOrder(siblings.at(-1)?.lexicalOrder ?? null, null),
         createdAt,
@@ -161,6 +162,7 @@ export const createMemoryTaskRepository = (initialTasks: Array<Task> = []): Task
         title,
         description: "",
         archived: false,
+        isExpanded: true,
         parentId,
         lexicalOrder: generateLexicalOrder(siblings.at(-1)?.lexicalOrder ?? null, null),
         createdAt,
@@ -289,6 +291,7 @@ export const createMemoryTaskRepository = (initialTasks: Array<Task> = []): Task
         id: crypto.randomUUID(),
         title: `${source.title} copy`,
         archived: false,
+        isExpanded: true,
         lexicalOrder: generateLexicalOrder(
           source.lexicalOrder,
           siblingProjects.find((project) => project.lexicalOrder > source.lexicalOrder)?.lexicalOrder ?? null,

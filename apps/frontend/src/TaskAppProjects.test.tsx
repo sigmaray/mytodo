@@ -519,7 +519,7 @@ describe("TaskApp", () => {
       moveProject,
     });
 
-    const sourceHandle = await screen.findByRole("button", { name: "Drag project Source" });
+    const sourceLink = await screen.findByRole("link", { name: "Source" });
     const targetButton = screen.getByRole("link", { name: "Target" });
     const elementFromPointDescriptor = Object.getOwnPropertyDescriptor(document, "elementFromPoint");
     Object.defineProperty(document, "elementFromPoint", {
@@ -534,11 +534,12 @@ describe("TaskApp", () => {
     const pointer = (clientY: number) => ({ pointerId: 1, pointerType: "touch", clientX: 100, clientY });
 
     try {
-      fireEvent.pointerDown(sourceHandle, pointer(50));
-      expect(sourceHandle.closest(".project-nav-row")).toHaveClass("project-dragging");
-      fireEvent.pointerMove(sourceHandle, pointer(55));
+      fireEvent.pointerDown(sourceLink, pointer(50));
+      expect(sourceLink.closest(".project-nav-row")).not.toHaveClass("project-dragging");
+      fireEvent.pointerMove(sourceLink, pointer(60));
+      expect(sourceLink.closest(".project-nav-row")).toHaveClass("project-dragging");
       expect(targetButton.closest(".project-nav-row")).toHaveClass("project-drop-inside");
-      fireEvent.pointerUp(sourceHandle, pointer(55));
+      fireEvent.pointerUp(sourceLink, pointer(60));
       await waitFor(() => expect(moveProject).toHaveBeenCalledWith("source", "target"));
     } finally {
       if (elementFromPointDescriptor === undefined) Reflect.deleteProperty(document, "elementFromPoint");

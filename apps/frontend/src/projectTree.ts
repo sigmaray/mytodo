@@ -74,3 +74,23 @@ export const projectTreeOrder = (projects: Array<Project>): Array<Project> => {
     byParent(parentId).flatMap((project) => [project, ...visit(project.id)]);
   return visit(null);
 };
+
+/** Removes descendants hidden by a collapsed ancestor while preserving tree order.
+ * @param {Array<Project>} projects Projects already arranged in tree traversal order.
+ * @returns Projects visible in the sidebar.
+ */
+export const visibleProjectTree = (projects: Array<Project>): Array<Project> => {
+  const projectsById = new Map(projects.map((project) => [project.id, project]));
+  return projects.filter((project) => {
+    const visited = new Set<ProjectId>();
+    let parentId = project.parentId;
+    while (parentId !== null && !visited.has(parentId)) {
+      visited.add(parentId);
+      const parent = projectsById.get(parentId);
+      if (parent === undefined) break;
+      if (!parent.isExpanded) return false;
+      parentId = parent.parentId;
+    }
+    return true;
+  });
+};

@@ -469,6 +469,21 @@ describe("PATCH /projects/:id/order", () => {
 });
 
 describe("project hierarchy", () => {
+  it("persists a project's expanded state", async () => {
+    const agent = await createTestAgent();
+    const project = (await agent.post("/projects").send({ title: "Tree" }).expect(201)).body.project as {
+      id: string;
+      isExpanded: boolean;
+    };
+
+    expect(project.isExpanded).toBe(true);
+    await agent.patch(`/projects/${project.id}`).send({ isExpanded: false }).expect(200);
+    const listed = await agent.get("/projects").expect(200);
+    expect(listed.body.projects.find((item: { id: string }) => item.id === project.id).isExpanded).toBe(
+      false,
+    );
+  });
+
   it("creates subprojects, moves projects across levels, and rejects cycles", async () => {
     const agent = await createTestAgent();
     const root = (await agent.post("/projects").send({ title: "Root" }).expect(201)).body.project;

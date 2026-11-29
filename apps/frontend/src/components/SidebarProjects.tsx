@@ -1,6 +1,16 @@
 import type { Project, ProjectId } from "@todoist-clone/domain";
 import clsx from "clsx";
-import { Archive, Copy, Edit3, GripVertical, MoreHorizontal, Plus, Trash2 } from "lucide-react";
+import {
+  Archive,
+  ChevronDown,
+  ChevronRight,
+  Circle,
+  Copy,
+  Edit3,
+  MoreHorizontal,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import type { DragEvent } from "react";
 import type { ApplicationApi } from "../api";
@@ -106,6 +116,7 @@ export const SidebarProjects = ({
     setOpenProjectMenuId,
     setOpenProjectMenuDirection,
     draggedProjectRef,
+    suppressProjectClickRef,
     projectCreateInputRef,
     beginProjectDrag,
     moveProjectDrag,
@@ -118,6 +129,7 @@ export const SidebarProjects = ({
     duplicateProject,
     archiveProject,
     deleteProject,
+    toggleProjectExpanded,
     selectProject,
   } = management;
   return (
@@ -160,6 +172,11 @@ export const SidebarProjects = ({
             <div
               key={project.id}
               data-project-id={project.id}
+              data-project-parent-id={project.parentId ?? ""}
+              data-project-expanded={String(project.isExpanded)}
+              data-project-has-children={String(
+                activeProjects.some((candidate) => candidate.parentId === project.id),
+              )}
               data-mobile-drop-project={project.id}
               style={{ paddingInlineStart: `${Math.min(projectDepth(activeProjects, project), 8) * 18}px` }}
               className={clsx(
@@ -167,7 +184,7 @@ export const SidebarProjects = ({
                 draggingProjectId === project.id && "project-dragging",
                 activeProjectDrop?.id === project.id && `project-drop-${activeProjectDrop.position}`,
               )}
-              draggable
+              draggable={false}
               onDragStart={(event) => {
                 /** Store the project ID in the HTML drag payload so drops also work outside the sidebar. */
                 draggedProjectRef.current = project.id;
@@ -185,26 +202,47 @@ export const SidebarProjects = ({
               }}
               onDrop={dropProject(project)}
             >
-              <button
-                type="button"
-                className="mobile-project-drag-handle"
-                aria-label={`Drag project ${project.title}`}
-                onPointerDown={beginProjectDrag(project)}
-                onPointerMove={moveProjectDrag}
-                onPointerUp={finishProjectDrag}
-                onPointerCancel={cancelProjectDrag}
-              >
-                <GripVertical size={16} aria-hidden="true" />
-              </button>
+              {activeProjects.some((candidate) => candidate.parentId === project.id) ? (
+                <button
+                  type="button"
+                  className="project-collapse-toggle"
+                  aria-label={`${project.isExpanded ? "Collapse" : "Expand"} project ${project.title}`}
+                  aria-expanded={project.isExpanded}
+                  onClick={() => void toggleProjectExpanded(project)}
+                >
+                  {project.isExpanded ? (
+                    <ChevronDown size={16} aria-hidden="true" />
+                  ) : (
+                    <ChevronRight size={16} aria-hidden="true" />
+                  )}
+                </button>
+              ) : (
+                <span
+                  className="project-collapse-leaf"
+                  aria-label={`Project ${project.title} has no subprojects`}
+                >
+                  <Circle size={8} aria-hidden="true" />
+                </span>
+              )}
               <Link
                 to={`/?project=${encodeURIComponent(project.id)}`}
+                draggable={false}
                 className={clsx(
                   "nav-button",
                   activePage === "tasks" && selectedProjectId === project.id && "active",
                   isProjectDropActive?.(project.id) && "drop-active",
                 )}
                 title={project.title}
+                onPointerDown={beginProjectDrag(project)}
+                onPointerMove={moveProjectDrag}
+                onPointerUp={finishProjectDrag}
+                onPointerCancel={cancelProjectDrag}
                 onClick={(event) => {
+                  if (suppressProjectClickRef.current) {
+                    event.preventDefault();
+                    suppressProjectClickRef.current = false;
+                    return;
+                  }
                   if (
                     event.button === 0 &&
                     !event.metaKey &&

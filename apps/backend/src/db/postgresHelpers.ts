@@ -77,6 +77,7 @@ export const toProject = (row: ProjectRow): Project => ({
   title: row.title,
   description: row.description,
   archived: row.archived,
+  isExpanded: row.isExpanded,
   parentId: row.parentId,
   lexicalOrder: row.lexicalOrder,
   createdAt: normalizeDate(row.createdAt),

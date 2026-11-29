@@ -84,16 +84,20 @@ export const moveProjectSchema = z.object({
   parentId: z.string().nullable(),
 });
 
-/** Accepts only a non-empty update to a project's title and/or description.
+/** Accepts updates to project details or persisted tree expansion state.
  * @property {string} [title] - New project title.
  * @property {string} [description] - New project description.
+ * @property {boolean} [isExpanded] - Whether child projects should be shown.
  */
 export const patchProjectSchema = z
   .object({
     title: z.string().trim().min(1).optional(),
     description: z.string().max(20000).optional(),
+    isExpanded: z.boolean().optional(),
   })
-  .refine((patch) => patch.title !== undefined || patch.description !== undefined);
+  .refine(
+    (patch) => patch.title !== undefined || patch.description !== undefined || patch.isExpanded !== undefined,
+  );
 
 /** Identifies the two neighbors between which to place a project or section.
  * @property {string | null} beforeId - Neighbor to place the entity before, or `null`.

@@ -334,6 +334,7 @@ test("nests a project with touch dragging in the mobile sidebar", async ({ page 
   const sourceTitle = `Touch source ${suffix}`;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
+  expect((await page.request.post("/tools-api/migrate")).ok()).toBe(true);
   const api = createE2eApi(page.request);
   await api.createProject(targetTitle);
   await api.createProject(sourceTitle);
@@ -346,7 +347,7 @@ test("nests a project with touch dragging in the mobile sidebar", async ({ page 
   const targetRow = page
     .locator(".project-nav-row")
     .filter({ has: page.getByRole("link", { name: targetTitle, exact: true }) });
-  const sourceHandle = sourceRow.getByRole("button", { name: `Drag project ${sourceTitle}` });
+  const sourceLink = sourceRow.getByRole("link", { name: sourceTitle, exact: true });
   const sourceId = await sourceRow.getAttribute("data-project-id");
   const targetId = await targetRow.getAttribute("data-project-id");
   if (!sourceId || !targetId) throw new Error("Project rows must expose their IDs");
@@ -354,13 +355,20 @@ test("nests a project with touch dragging in the mobile sidebar", async ({ page 
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
   try {
-    await sourceHandle.scrollIntoViewIfNeeded();
-    const sourceBox = await sourceHandle.boundingBox();
+    await sourceLink.scrollIntoViewIfNeeded();
+    const sourceBox = await sourceLink.boundingBox();
     if (!sourceBox || !(await targetRow.boundingBox()))
-      throw new Error("Mobile project drag handles must be visible");
+      throw new Error("Mobile project titles and drop targets must be visible");
+    await expect(sourceRow.locator(".project-collapse-leaf")).toBeVisible();
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
       touchPoints: [{ id: 1, x: sourceBox.x + sourceBox.width / 2, y: sourceBox.y + sourceBox.height / 2 }],
+    });
+    await cdp.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: [
+        { id: 1, x: sourceBox.x + sourceBox.width / 2 + 10, y: sourceBox.y + sourceBox.height / 2 },
+      ],
     });
     await expect(sourceRow).toHaveClass(/project-dragging/);
     const currentTargetBox = await targetRow.boundingBox();
@@ -394,9 +402,48 @@ test("nests a project with touch dragging in the mobile sidebar", async ({ page 
     const response = await movedProjectResponse;
     expect(response.ok()).toBe(true);
     expect(await response.json()).toMatchObject({ project: { id: sourceId, parentId: targetId } });
+    const listedProjects = (await (await page.request.get("/projects")).json()) as {
+      projects: Array<{ id: string; parentId: string | null; isExpanded: boolean }>;
+    };
+    expect(listedProjects.projects.find((project) => project.id === sourceId)).toMatchObject({
+      parentId: targetId,
+    });
+    expect(listedProjects.projects.find((project) => project.id === targetId)?.isExpanded).toBe(true);
     await expect
       .poll(() => sourceRow.evaluate((row) => getComputedStyle(row).paddingInlineStart))
       .toBe("18px");
+    await expect(targetRow).toHaveAttribute("data-project-has-children", "true");
+    await expect(targetRow).toHaveAttribute("data-project-expanded", "true");
+    const collapseTarget = targetRow.getByRole("button", { name: `Collapse project ${targetTitle}` });
+    await expect(collapseTarget).toHaveAttribute("aria-expanded", "true");
+    const collapseResponse = page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/projects/${targetId}`) && response.request().method() === "PATCH",
+    );
+    await collapseTarget.click();
+    await expect(targetRow.getByRole("button", { name: `Expand project ${targetTitle}` })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    const collapseResult = await collapseResponse;
+    expect(collapseResult.ok()).toBe(true);
+    expect(await collapseResult.json()).toMatchObject({ project: { id: targetId, isExpanded: false } });
+    const collapsedProjects = (await (await page.request.get("/projects")).json()) as {
+      projects: Array<{ id: string; isExpanded: boolean }>;
+    };
+    expect(collapsedProjects.projects.find((project) => project.id === targetId)?.isExpanded).toBe(false);
+    await expect(sourceRow).toHaveCount(0);
+    await page.reload();
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    const expandedTargetRow = page
+      .locator(".project-nav-row")
+      .filter({ has: page.getByRole("link", { name: targetTitle, exact: true }) });
+    const persistedExpandButton = expandedTargetRow.getByRole("button", {
+      name: `Expand project ${targetTitle}`,
+    });
+    await expect(persistedExpandButton).toHaveAttribute("aria-expanded", "false");
+    await persistedExpandButton.click();
+    await expect(page.getByRole("link", { name: sourceTitle, exact: true })).toBeVisible();
   } finally {
     await cdp.detach();
   }
@@ -436,7 +483,7 @@ test("keeps the shared mobile sidebar consistent and closes it after navigation"
       sidebar
         .locator(".project-nav-row")
         .filter({ has: page.getByRole("link", { name: projectTitle, exact: true }) })
-        .getByRole("button", { name: `Drag project ${projectTitle}` }),
+        .getByLabel(`Project ${projectTitle} has no subprojects`),
     ).toBeVisible();
     await sidebar
       .getByRole("button", { name: "Close navigation" })

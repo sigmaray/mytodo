@@ -118,6 +118,7 @@ export type TaskNode = Task & {
  * @property {string} title - Project title.
  * @property {string} description - Project description.
  * @property {boolean} archived - Whether the project is archived.
+ * @property {boolean} isExpanded - Whether child projects are shown in the project tree.
  * @property {ProjectId | null} parentId - Parent project ID, or `null` for a top-level project.
  * @property {string} lexicalOrder - Lexical position used to order sibling projects.
  * @property {string} createdAt - Timestamp when the project was created.
@@ -131,6 +132,8 @@ export type Project = {
   description: string;
 
   archived: boolean;
+
+  isExpanded: boolean;
 
   parentId: ProjectId | null;
 

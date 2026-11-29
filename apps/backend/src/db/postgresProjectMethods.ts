@@ -234,6 +234,7 @@ export const createPostgresProjectMethods = (
         title: `${source.title} copy`,
         description: source.description,
         archived: false,
+        isExpanded: true,
         parentId: source.parentId,
         lexicalOrder: generateLexicalOrder(source.lexicalOrder, null),
       })

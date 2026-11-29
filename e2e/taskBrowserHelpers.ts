@@ -130,18 +130,23 @@ export const dragProjectWithMouse =
     const source = page
       .locator(".project-nav-row")
       .filter({ has: page.getByRole("link", { name: sourceTitle, exact: true }) });
+    const sourceTitleLink = source.getByRole("link", { name: sourceTitle, exact: true });
     const target = page
       .locator(".project-nav-row")
       .filter({ has: page.getByRole("link", { name: targetTitle, exact: true }) });
-    const box = await target.boundingBox();
-    if (!box) throw new Error("Project target is not visible");
-    /** Clamp the drop point to the row bounds, including for very short rows. */
-    await source.dragTo(target, {
-      targetPosition: {
-        x: Math.max(8, Math.min(box.width - 8, box.width / 2)),
-        y: Math.max(2, Math.min(box.height - 2, box.height * yRatio)),
-      },
-    });
+    const sourceBox = await sourceTitleLink.boundingBox();
+    const targetBox = await target.boundingBox();
+    if (!sourceBox || !targetBox) throw new Error("Project titles and drop targets must be visible");
+    const start = { x: sourceBox.x + sourceBox.width / 2, y: sourceBox.y + sourceBox.height / 2 };
+    const finish = {
+      x: targetBox.x + Math.max(8, Math.min(targetBox.width - 8, targetBox.width / 2)),
+      y: targetBox.y + Math.max(2, Math.min(targetBox.height - 2, targetBox.height * yRatio)),
+    };
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(start.x + 10, start.y, { steps: 2 });
+    await page.mouse.move(finish.x, finish.y, { steps: 8 });
+    await page.mouse.up();
   };
 
 /**

@@ -54,7 +54,10 @@ export type TaskApi = {
 
   reorderProject: (id: ProjectId, beforeId: ProjectId | null, afterId: ProjectId | null) => Promise<Project>;
 
-  updateProject: (id: ProjectId, patch: { title?: string; description?: string }) => Promise<Project>;
+  updateProject: (
+    id: ProjectId,
+    patch: { title?: string; description?: string; isExpanded?: boolean },
+  ) => Promise<Project>;
 
   getInboxDescription: () => Promise<string>;
 
