@@ -1134,6 +1134,7 @@ body {
   color: #706861;
 }
 .project-collapse-leaf { display: inline-grid; flex: 0 0 30px; place-items: center; color: #aaa29b; }
+.project-state-icon { font-size: 14px; line-height: 1; }
 
 .project-nav-row > button:not(.nav-button) svg {
   width: 16px;
