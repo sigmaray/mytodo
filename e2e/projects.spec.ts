@@ -360,6 +360,7 @@ test("nests a project with touch dragging in the mobile sidebar", async ({ page 
     if (!sourceBox || !(await targetRow.boundingBox()))
       throw new Error("Mobile project titles and drop targets must be visible");
     await expect(sourceRow.locator(".project-collapse-leaf")).toBeVisible();
+    await expect(sourceRow.locator(".project-collapse-leaf i")).toHaveClass(/fa-file/);
     await cdp.send("Input.dispatchTouchEvent", {
       type: "touchStart",
       touchPoints: [{ id: 1, x: sourceBox.x + sourceBox.width / 2, y: sourceBox.y + sourceBox.height / 2 }],
@@ -416,6 +417,7 @@ test("nests a project with touch dragging in the mobile sidebar", async ({ page 
     await expect(targetRow).toHaveAttribute("data-project-expanded", "true");
     const collapseTarget = targetRow.getByRole("button", { name: `Collapse project ${targetTitle}` });
     await expect(collapseTarget).toHaveAttribute("aria-expanded", "true");
+    await expect(collapseTarget.locator("i")).toHaveClass(/fa-square-minus/);
     const collapseResponse = page.waitForResponse(
       (response) =>
         response.url().endsWith(`/projects/${targetId}`) && response.request().method() === "PATCH",
@@ -425,6 +427,9 @@ test("nests a project with touch dragging in the mobile sidebar", async ({ page 
       "aria-expanded",
       "false",
     );
+    await expect(
+      targetRow.getByRole("button", { name: `Expand project ${targetTitle}` }).locator("i"),
+    ).toHaveClass(/fa-square-plus/);
     const collapseResult = await collapseResponse;
     expect(collapseResult.ok()).toBe(true);
     expect(await collapseResult.json()).toMatchObject({ project: { id: targetId, isExpanded: false } });

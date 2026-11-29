@@ -14,3 +14,4 @@ dumps/
 v-attachments/
 v-postgres/
 *.dump
+.agents/

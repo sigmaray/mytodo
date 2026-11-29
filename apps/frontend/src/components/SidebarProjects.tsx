@@ -1,16 +1,6 @@
 import type { Project, ProjectId } from "@todoist-clone/domain";
 import clsx from "clsx";
-import {
-  Archive,
-  ChevronDown,
-  ChevronRight,
-  Circle,
-  Copy,
-  Edit3,
-  MoreHorizontal,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { Archive, Copy, Edit3, MoreHorizontal, Plus, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { DragEvent } from "react";
 import type { ApplicationApi } from "../api";
@@ -211,9 +201,9 @@ export const SidebarProjects = ({
                   onClick={() => void toggleProjectExpanded(project)}
                 >
                   {project.isExpanded ? (
-                    <ChevronDown size={16} aria-hidden="true" />
+                    <i className="fa-solid fa-square-minus project-state-icon" aria-hidden="true" />
                   ) : (
-                    <ChevronRight size={16} aria-hidden="true" />
+                    <i className="fa-solid fa-square-plus project-state-icon" aria-hidden="true" />
                   )}
                 </button>
               ) : (
@@ -221,7 +211,7 @@ export const SidebarProjects = ({
                   className="project-collapse-leaf"
                   aria-label={`Project ${project.title} has no subprojects`}
                 >
-                  <Circle size={8} aria-hidden="true" />
+                  <i className="fa-solid fa-file project-state-icon" aria-hidden="true" />
                 </span>
               )}
               <Link
