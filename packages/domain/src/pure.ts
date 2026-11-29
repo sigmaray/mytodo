@@ -411,6 +411,7 @@ export const renderAdvancedMarkdownDocument = (
   /** General notes and top-level tasks form the main body of the document. */
   const body = [
     ...(description.length > 0 ? quoteMarkdownText(`**Description:** ${description}`, "") : []),
+    ...(description.length > 0 && tasks.length > 0 ? [""] : []),
     ...tasks.flatMap((task) => renderAdvancedTaskMarkdown(task, 0)),
   ];
   const sectionContent = sections.flatMap((section, index) => [

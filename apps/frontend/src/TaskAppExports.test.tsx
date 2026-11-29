@@ -304,11 +304,17 @@ describe("TaskApp", () => {
       labels: ["important"],
       comments: [{ id: "comment-1", body: "Task comment", createdAt: "2026-10-22T10:00:00.000Z" }],
     });
+    const subprojectTask = task({
+      id: "subproject-task",
+      title: "Subproject task",
+      projectId: "project-2",
+    });
     const api = {
-      ...baseApi([inboxTask]),
+      ...baseApi([inboxTask, subprojectTask]),
       getInboxDescription: async () => "Inbox description",
       listProjects: async () => [
         project({ id: "project-1", title: "Roadmap", description: "Project description" }),
+        project({ id: "project-2", title: "Research", parentId: "project-1" }),
       ],
       listSections: async () => [section({ id: "section-1", title: "Later", projectId: "project-1" })],
     };
@@ -331,6 +337,8 @@ describe("TaskApp", () => {
     expect(advancedText).toContain("**Due date:** 2026-11-18");
     expect(advancedText).toContain("**Labels:** `important`");
     expect(advancedText).toContain("Task comment");
+    expect(advancedText).toContain("## Roadmap / Research");
+    expect(advancedText).toContain("- [ ] Subproject task");
     await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
     await userEvent.click(screen.getByRole("button", { name: "Preview all JSON" }));
@@ -346,7 +354,7 @@ describe("TaskApp", () => {
           comments: Array<{ body: string }>;
         }>;
       };
-      projects: Array<{ description: string; sections: Array<{ title: string }> }>;
+      projects: Array<{ id: string; description: string; sections: Array<{ title: string }> }>;
       sections: Array<{ title: string }>;
       dates: Array<{ dueDate: string }>;
       comments: Array<{ body: string }>;
@@ -361,6 +369,7 @@ describe("TaskApp", () => {
       description: "Project description",
       sections: [expect.objectContaining({ title: "Later" })],
     });
+    expect(exported.projects[1]).toMatchObject({ id: "project-2", parentId: "project-1" });
     expect(exported.sections).toEqual([expect.objectContaining({ title: "Later" })]);
     expect(exported.dates).toEqual([expect.objectContaining({ dueDate: "2026-11-18" })]);
     expect(exported.comments).toEqual([expect.objectContaining({ body: "Task comment" })]);

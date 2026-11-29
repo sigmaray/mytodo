@@ -209,6 +209,7 @@ describe("renderAdvancedMarkdownDocument", () => {
         "# Inbox",
         "",
         "> **Description:** Personal notes",
+        "",
         "- [ ] Write release notes",
         "  > **Description:** Mention the new search",
         "  > and export formats",

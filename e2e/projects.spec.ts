@@ -110,6 +110,22 @@ test("previews, validates, and replaces project tasks and sections from Markdown
   expect(sectionsBody.sections.some((section) => section.title === "New section")).toBe(true);
 });
 
+test("includes nested projects and their tasks in the full advanced Markdown export", async ({
+  page,
+}, testInfo) => {
+  const api = createE2eApi(page.request);
+  const suffix = `${testInfo.workerIndex}-${Date.now()}`;
+  const parent = await api.createProject(`Export parent ${suffix}`);
+  const child = await api.createProject(`Export child ${suffix}`, parent.id);
+  await api.createTask(`Nested export task ${suffix}`, { projectId: child.id });
+
+  await page.goto("/export");
+  await page.getByRole("button", { name: "Preview all advanced markdown" }).click();
+  const preview = page.getByRole("dialog", { name: "Advanced markdown preview" });
+  await expect(preview).toContainText(`## Export parent ${suffix} / Export child ${suffix}`);
+  await expect(preview).toContainText(`Nested export task ${suffix}`);
+});
+
 test("creates subprojects and drags projects into and out of a parent", async ({ page }, testInfo) => {
   const suffix = `${Date.now()}-${testInfo.workerIndex}`;
   const root = `Root ${suffix}`;

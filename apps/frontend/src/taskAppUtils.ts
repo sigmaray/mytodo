@@ -321,8 +321,29 @@ export const allMarkdownDocument = (
     ],
   );
 
+/** Returns a project's full parent path for an unambiguous Markdown heading.
+ * @param project Project whose path is needed.
+ * @param projectsById All projects indexed by ID.
+ * @returns Project titles from the root to the requested project.
+ */
+const projectMarkdownPath = (project: Project, projectsById: Map<ProjectId, Project>): string => {
+  const path = [project.title];
+  const visited = new Set<ProjectId>([project.id]);
+  let parentId = project.parentId;
+
+  while (parentId !== null && !visited.has(parentId)) {
+    visited.add(parentId);
+    const parent = projectsById.get(parentId);
+    if (parent === undefined) break;
+    path.unshift(parent.title);
+    parentId = parent.parentId;
+  }
+
+  return path.join(" / ");
+};
+
 /**
- * Builds extended Markdown for all scopes, including their descriptions.
+ * Builds extended Markdown for all scopes, including their descriptions and project hierarchy.
  *
  * @param {Array<Project>} projects
  * @param {Array<Section>} sections
@@ -334,8 +355,10 @@ export const allAdvancedMarkdownDocument = (
   sections: Array<Section>,
   tasks: Array<TaskNode>,
   inboxDescription: string,
-) =>
-  renderAdvancedMarkdownDocument(
+) => {
+  const projectsById = new Map(projects.map((project) => [project.id, project]));
+
+  return renderAdvancedMarkdownDocument(
     "All tasks",
     [],
     [
@@ -352,19 +375,20 @@ export const allAdvancedMarkdownDocument = (
         })),
       ...projects.flatMap((project) => [
         {
-          title: project.title,
+          title: projectMarkdownPath(project, projectsById),
           description: project.description,
           tasks: tasks.filter((task) => task.projectId === project.id && task.sectionId === null),
         },
         ...sections
           .filter((section) => section.projectId === project.id)
           .map((section) => ({
-            title: `${project.title} / ${section.title}`,
+            title: `${projectMarkdownPath(project, projectsById)} / ${section.title}`,
             tasks: tasks.filter((task) => task.projectId === project.id && task.sectionId === section.id),
           })),
       ]),
     ],
   );
+};
 
 /**
  * Copies text to the clipboard, using a temporary field as a fallback.
