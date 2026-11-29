@@ -10,6 +10,7 @@ import type { ApplicationApi, ToolsApi } from "./api";
 import { createTaskApi } from "./api";
 import { AdminUsersPage } from "./pages/AdminUsersPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { LoginPage } from "./pages/LoginPage";
 import { ToolsPage } from "./pages/ToolsPage";
 
 afterEach(() => {
@@ -58,6 +59,25 @@ describe("ToolsPage", () => {
     await userEvent.click(screen.getByRole("button", { name: "Run query" }));
 
     await waitFor(() => expect(runQuery).toHaveBeenCalledWith("SELECT 1;"));
+  });
+});
+
+describe("LoginPage", () => {
+  it("shows the password only while the unchecked visibility option is enabled", async () => {
+    render(
+      <QueryClientProvider client={createQueryClient()}>
+        <LoginPage api={baseApi([])} />
+      </QueryClientProvider>,
+    );
+
+    const password = screen.getByLabelText("Password");
+    const visibilityToggle = screen.getByRole("checkbox", { name: "Show password" });
+    expect(visibilityToggle).not.toBeChecked();
+    expect(password).toHaveAttribute("type", "password");
+    await userEvent.click(visibilityToggle);
+    expect(password).toHaveAttribute("type", "text");
+    await userEvent.click(visibilityToggle);
+    expect(password).toHaveAttribute("type", "password");
   });
 });
 

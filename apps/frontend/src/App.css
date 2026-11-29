@@ -219,6 +219,8 @@ textarea {
 .task-details-modal fieldset { display: grid; gap: 8px; border: 1px solid #e3ded9; border-radius: 8px; }
 .details-subtask { border: 0; padding: 6px; background: #f8f7f5; text-align: left; cursor: pointer; }
 .details-subtask-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.details-subtask-edit { display: flex; align-items: center; gap: 8px; width: 100%; }
+.details-subtask-edit input { flex: 1 1 auto; min-width: 0; }
 .details-subtask-add { display: flex; align-items: flex-start; gap: 8px; }
 .details-subtask-add .auto-grow-textarea { flex: 1 1 auto; min-width: 0; }
 .task-comments small { color: #706861; }
@@ -1724,6 +1726,19 @@ body {
   font: inherit;
 }
 
+.auth-form > .auth-password-visibility {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 400;
+}
+
+.auth-form > .auth-password-visibility input {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+}
+
 .settings-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2003,6 +2018,9 @@ body {
 .inline-create-form input { min-width: 0; border: 1px solid #cfc8c2; border-radius: 6px; padding: 8px 10px; font: inherit; }
 .inline-create-form > div { display: flex; justify-content: flex-end; gap: 7px; }
 .inline-create-form button, .task-details-modal button:not(.task-detail-title-display):not(.task-detail-description-display):not(.task-detail-date):not(.details-subtask):not(.task-detail-label button), .add-task-dialog button { border: 0; border-radius: 6px; padding: 8px 11px; color: #514b46; background: #f2f1f0; font: inherit; font-weight: 600; cursor: pointer; }
+.task-details-modal .details-subtask-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 2px; margin-left: auto; }
+.task-details-modal .details-subtask-action-button { display: inline-flex; flex: 0 0 26px; align-items: center; justify-content: center; width: 26px; min-height: 26px !important; border: 0 !important; padding: 4px !important; color: #777 !important; background: transparent !important; }
+.task-details-modal .details-subtask-action-button:hover { color: #302c29 !important; background: transparent !important; }
 .inline-create-form .btn-primary, .task-details-modal .btn-primary, .add-task-dialog .btn-primary { color: white; background: #d6362b; }
 .task-details-modal button:hover, .add-task-dialog button:hover, .inline-create-form button:hover { filter: brightness(.96); }
 .shell button[type="submit"], .shell button.btn-primary { border-color: #d6362b; color: #fff; background: #d6362b; }

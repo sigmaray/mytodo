@@ -175,6 +175,87 @@ describe("TaskApp", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("cancels comment editing before Escape closes task details", async () => {
+    renderApp({
+      ...baseApi([
+        task({
+          id: "task-1",
+          title: "Plan release",
+          comments: [{ id: "comment-1", body: "Original comment", createdAt: "2026-01-01T00:00:00.000Z" }],
+        }),
+      ]),
+    });
+
+    await userEvent.click(await screen.findByRole("link", { name: "Plan release" }));
+    const dialog = screen.getByRole("dialog", { name: "Task details: Plan release" });
+    const comment = within(dialog).getByRole("article");
+    await userEvent.click(within(comment).getByRole("button", { name: "Edit" }));
+    const editor = within(comment).getByRole("textbox", { name: "Edit comment comment-1" });
+    await userEvent.clear(editor);
+    await userEvent.type(editor, "Unsaved edit");
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.getByRole("dialog", { name: "Task details: Plan release" })).toBeInTheDocument();
+    expect(within(comment).getByText("Original comment")).toBeInTheDocument();
+    expect(
+      within(comment).queryByRole("textbox", { name: "Edit comment comment-1" }),
+    ).not.toBeInTheDocument();
+
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "Task details: Plan release" })).not.toBeInTheDocument();
+  });
+
+  it("quickly edits a subtask title from task details", async () => {
+    let childTitle = "Write tests";
+    /** Returns the current task tree so the dialog receives the saved subtask after refetching. */
+    const listTasks = async () => [
+      task({
+        id: "task-1",
+        title: "Plan release",
+        children: [task({ id: "child-1", title: childTitle, parentId: "task-1" })],
+      }),
+    ];
+    const updateTask = vi.fn(
+      async (id: string, patch: Parameters<ApplicationApi["updateTask"]>[1]): Promise<Task> => {
+        childTitle = patch.title ?? childTitle;
+        return task({ id, title: childTitle, parentId: "task-1" });
+      },
+    );
+    renderApp({ ...baseApi(await listTasks()), listTasks, updateTask });
+
+    await userEvent.click(await screen.findByRole("link", { name: "Plan release" }));
+    const dialog = screen.getByRole("dialog", { name: "Task details: Plan release" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Edit subtask Write tests" }));
+    const titleInput = within(dialog).getByRole("textbox", { name: "Edit subtask title Write tests" });
+    await userEvent.clear(titleInput);
+    await userEvent.type(titleInput, "Review release");
+    await userEvent.keyboard("{Enter}");
+
+    await waitFor(() => expect(updateTask).toHaveBeenCalledWith("child-1", { title: "Review release" }));
+    expect(await within(dialog).findByRole("button", { name: "Review release" })).toBeInTheDocument();
+  });
+
+  it("cancels subtask title editing with Escape while keeping task details open", async () => {
+    const parent = task({
+      id: "task-1",
+      title: "Plan release",
+      children: [task({ id: "child-1", title: "Write tests", parentId: "task-1" })],
+    });
+    renderApp(baseApi([parent]));
+
+    await userEvent.click(await screen.findByRole("link", { name: "Plan release" }));
+    const dialog = screen.getByRole("dialog", { name: "Task details: Plan release" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Edit subtask Write tests" }));
+    const titleInput = within(dialog).getByRole("textbox", { name: "Edit subtask title Write tests" });
+    await userEvent.clear(titleInput);
+    await userEvent.type(titleInput, "Unsaved title");
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.getByRole("dialog", { name: "Task details: Plan release" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Write tests" })).toBeInTheDocument();
+    expect(within(dialog).queryByRole("textbox", { name: /Edit subtask title/ })).not.toBeInTheDocument();
+  });
+
   it("shows icon-only row actions and opens task details from the view button", async () => {
     renderApp(baseApi([task({ id: "task-1", title: "Plan release" })]));
 

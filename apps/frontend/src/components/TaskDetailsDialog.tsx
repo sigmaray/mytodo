@@ -1,12 +1,13 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Project, ProjectId, Section, SectionId, TaskNode } from "@todoist-clone/domain";
-import { Edit3, X } from "lucide-react";
+import { Edit3, Trash2, X } from "lucide-react";
+import { useState } from "react";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { ApplicationApi } from "../api";
 import { taskQueryKey } from "../queryKeys";
 import { TaskCommentsPanel } from "./TaskCommentsPanel";
 import { TaskDetailsSidebar } from "./TaskDetailsSidebar";
-import { AutoGrowTextarea, DatePickerPanel } from "./TaskFormFields";
+import { AutoFocusTextInput, AutoGrowTextarea, DatePickerPanel } from "./TaskFormFields";
 
 /**
  * Editable task fields matching the update API contract.
@@ -200,6 +201,8 @@ export type TaskDetailsDialogProps = {
  * @returns The rendered task details dialog.
  */
 export const TaskDetailsDialog = (props: TaskDetailsDialogProps) => {
+  const [editingSubtaskId, setEditingSubtaskId] = useState<string | null>(null);
+  const [editingSubtaskTitle, setEditingSubtaskTitle] = useState("");
   const {
     api,
     queryClient,
@@ -242,6 +245,40 @@ export const TaskDetailsDialog = (props: TaskDetailsDialogProps) => {
     notifyAttachedFiles,
     pastedFiles,
   } = props;
+  /** Saves a subtask title and refreshes the task tree shown in the dialog.
+   * @param subtaskId Subtask whose title changed.
+   * @param title New title entered by the user.
+   * @returns A promise resolved after the API update and task refresh.
+   */
+  const saveSubtaskTitle = async (subtaskId: string, title: string): Promise<void> => {
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) return;
+    const updatedTask = await api.updateTask(subtaskId, { title: trimmedTitle });
+    queryClient.setQueryData<Array<TaskNode>>(taskQueryKey, (current) => {
+      if (current === undefined) return current;
+      /** Updates the matching node without dropping children loaded from the task tree.
+       * @param node Node to inspect.
+       * @returns Updated node or a copy containing recursively updated children.
+       */
+      const updateNode = (node: TaskNode): TaskNode =>
+        node.id === updatedTask.id
+          ? { ...node, ...updatedTask, children: node.children }
+          : { ...node, children: node.children.map(updateNode) };
+      return current.map(updateNode);
+    });
+    setEditingSubtaskId(null);
+    setEditingSubtaskTitle("");
+    await queryClient.invalidateQueries({ queryKey: taskQueryKey });
+  };
+
+  /** Closes task details and clears any unfinished subtask title draft.
+   * @returns No value.
+   */
+  const closeTaskDetailsAndCancelSubtaskEdit = () => {
+    setEditingSubtaskId(null);
+    setEditingSubtaskTitle("");
+    closeTaskDetails();
+  };
   return (
     <>
       {selectedDetailsTask !== null ? (
@@ -250,7 +287,7 @@ export const TaskDetailsDialog = (props: TaskDetailsDialogProps) => {
           role="presentation"
           onMouseDown={(event) => {
             /** Close the dialog only when the user clicks outside the card. */
-            if (event.target === event.currentTarget) closeTaskDetails();
+            if (event.target === event.currentTarget) closeTaskDetailsAndCancelSubtaskEdit();
           }}
         >
           <section
@@ -271,9 +308,22 @@ export const TaskDetailsDialog = (props: TaskDetailsDialogProps) => {
               }
             }}
             onKeyDown={(event) => {
-              /** Escape does not close the dialog while a field or date is being edited. */
-              if (event.key === "Escape" && editingDetailField === null && !datePickerOpen)
-                closeTaskDetails();
+              if (event.key !== "Escape") return;
+              if (editingCommentId !== null) {
+                event.preventDefault();
+                event.stopPropagation();
+                setEditingCommentId(null);
+                return;
+              }
+              if (editingSubtaskId !== null) {
+                event.preventDefault();
+                event.stopPropagation();
+                setEditingSubtaskId(null);
+                setEditingSubtaskTitle("");
+                return;
+              }
+              /** Escape closes the dialog only after nested editors and the date picker are inactive. */
+              if (editingDetailField === null && !datePickerOpen) closeTaskDetailsAndCancelSubtaskEdit();
             }}
           >
             <header className="task-details-header">
@@ -305,7 +355,11 @@ export const TaskDetailsDialog = (props: TaskDetailsDialogProps) => {
                 <strong>{selectedDetailsTask.title}</strong>
               </div>
               <div>
-                <button type="button" aria-label="Close task details" onClick={closeTaskDetails}>
+                <button
+                  type="button"
+                  aria-label="Close task details"
+                  onClick={closeTaskDetailsAndCancelSubtaskEdit}
+                >
                   <X size={18} />
                 </button>
               </div>
@@ -458,22 +512,76 @@ export const TaskDetailsDialog = (props: TaskDetailsDialogProps) => {
                   <div className="card-body task-subtasks-body">
                     {selectedDetailsTask.children.map((child) => (
                       <div className="details-subtask-row" key={child.id}>
-                        <button type="button" className="details-subtask" onClick={() => openDetails(child)}>
-                          {child.title}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={`Delete subtask ${child.title}`}
-                          onClick={async () => {
-                            /** Confirmation prevents accidental deletion of a subtask and its descendants. */
-                            if (!confirmDeletion(`Delete subtask “${child.title}” and its descendants?`))
-                              return;
-                            await api.deleteTask(child.id);
-                            await queryClient.invalidateQueries({ queryKey: taskQueryKey });
-                          }}
-                        >
-                          Delete
-                        </button>
+                        {editingSubtaskId === child.id ? (
+                          <div className="details-subtask-edit">
+                            <AutoFocusTextInput
+                              autoFocus
+                              aria-label={`Edit subtask title ${child.title}`}
+                              value={editingSubtaskTitle}
+                              onChange={(event) => setEditingSubtaskTitle(event.target.value)}
+                              onKeyDown={(event) => {
+                                if (event.key === "Enter") {
+                                  event.preventDefault();
+                                  void saveSubtaskTitle(child.id, editingSubtaskTitle);
+                                }
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => void saveSubtaskTitle(child.id, editingSubtaskTitle)}
+                            >
+                              Save subtask
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingSubtaskId(null);
+                                setEditingSubtaskTitle("");
+                              }}
+                            >
+                              Cancel edit subtask
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="details-subtask"
+                              onClick={() => openDetails(child)}
+                            >
+                              {child.title}
+                            </button>
+                            <div className="details-subtask-actions">
+                              <button
+                                type="button"
+                                className="details-subtask-action-button"
+                                aria-label={`Edit subtask ${child.title}`}
+                                onClick={() => {
+                                  setEditingSubtaskId(child.id);
+                                  setEditingSubtaskTitle(child.title);
+                                }}
+                              >
+                                <Edit3 size={13} aria-hidden="true" />
+                              </button>
+                              <button
+                                type="button"
+                                className="details-subtask-action-button"
+                                aria-label={`Delete subtask ${child.title}`}
+                                onClick={async () => {
+                                  /** Confirmation prevents accidental deletion of a subtask and its descendants. */
+                                  if (
+                                    !confirmDeletion(`Delete subtask “${child.title}” and its descendants?`)
+                                  )
+                                    return;
+                                  await api.deleteTask(child.id);
+                                  await queryClient.invalidateQueries({ queryKey: taskQueryKey });
+                                }}
+                              >
+                                <Trash2 size={13} aria-hidden="true" />
+                              </button>
+                            </div>
+                          </>
+                        )}
                       </div>
                     ))}
                     <div className="details-subtask-add">

@@ -92,6 +92,7 @@ export const TaskApp = ({
     taskContextMenu,
     setTaskContextMenu,
     detailLabelInput,
+    editingCommentId,
     editingDetailField,
     datePickerOpen,
     showMobileSubtasks,
@@ -164,6 +165,7 @@ export const TaskApp = ({
       if (
         event.key === "Escape" &&
         detailsTaskId !== null &&
+        editingCommentId === null &&
         editingDetailField === null &&
         !datePickerOpen &&
         detailLabelInput === ""
@@ -222,6 +224,7 @@ export const TaskApp = ({
     scopeExportOpen,
     addTaskOpen,
     editingDetailField,
+    editingCommentId,
     datePickerOpen,
     detailLabelInput,
     targetProjectId,

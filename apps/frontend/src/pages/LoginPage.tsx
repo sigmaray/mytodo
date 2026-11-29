@@ -13,6 +13,7 @@ export const LoginPage = ({ api }: { api: ApplicationApi }) => {
   const queryClient = useQueryClient();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const login = useMutation({
     mutationFn: () => api.login(username, password),
     onSuccess: async () => {
@@ -50,10 +51,18 @@ export const LoginPage = ({ api }: { api: ApplicationApi }) => {
             <input
               autoComplete="current-password"
               required
-              type="password"
+              type={showPassword ? "text" : "password"}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
+          </label>
+          <label className="auth-password-visibility">
+            <input
+              type="checkbox"
+              checked={showPassword}
+              onChange={(event) => setShowPassword(event.target.checked)}
+            />
+            Show password
           </label>
           {login.isError ? (
             <p className="error" role="alert">

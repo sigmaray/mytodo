@@ -7,6 +7,21 @@ test.beforeEach(async ({ page }) => {
   page.on("dialog", (dialog) => dialog.accept());
 });
 
+test("shows the sign-in password only while its checkbox is selected", async ({ page }) => {
+  await page.request.post("/auth/logout");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+
+  const password = page.getByRole("textbox", { name: "Password" });
+  const toggle = page.getByRole("checkbox", { name: "Show password" });
+  await expect(toggle).not.toBeChecked();
+  await expect(password).toHaveAttribute("type", "password");
+  await toggle.check();
+  await expect(password).toHaveAttribute("type", "text");
+  await toggle.uncheck();
+  await expect(password).toHaveAttribute("type", "password");
+});
+
 test("creates a task in the browser", async ({ page }, testInfo) => {
   const title = `Write the first MVP task ${testInfo.retry}-${Date.now()}`;
   const editedTitle = `Write the first persistent MVP task ${testInfo.retry}-${Date.now()}`;
@@ -39,6 +54,66 @@ test("creates a task in the browser", async ({ page }, testInfo) => {
   await page.getByRole("button", { name: `Delete task ${editedTitle}` }).click();
 
   await expect(page.getByText(editedTitle)).not.toBeVisible();
+});
+
+test("Escape cancels comment editing before closing task details and subtasks can be renamed inline", async ({
+  page,
+}, testInfo) => {
+  const suffix = `${testInfo.workerIndex}-${Date.now()}`;
+  const title = `Escape comment task ${suffix}`;
+  const subtaskTitle = `Rename me ${suffix}`;
+  const api = createE2eApi(page.request);
+  const parent = await api.createTask(title);
+  await api.createTask(subtaskTitle, { parentId: parent.id });
+  await api.createComment(parent.id, "Saved comment");
+
+  await page.goto("/");
+  await page.getByRole("link", { name: title, exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: `Task details: ${title}` });
+  const comment = dialog.locator(".task-comment");
+  await comment.getByRole("button", { name: "Edit", exact: true }).click();
+  const commentEditor = comment.getByRole("textbox", { name: /Edit comment/ });
+  await commentEditor.fill("Unsaved comment edit");
+  await commentEditor.press("Escape");
+  await expect(dialog).toBeVisible();
+  await expect(comment.getByText("Saved comment")).toBeVisible();
+  await expect(comment.getByRole("textbox", { name: /Edit comment/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("link", { name: title, exact: true }).click();
+  const subtaskEdit = dialog.getByRole("button", { name: `Edit subtask ${subtaskTitle}` });
+  const subtaskDelete = dialog.getByRole("button", { name: `Delete subtask ${subtaskTitle}` });
+  await expect(subtaskEdit).toHaveCSS("width", "26px");
+  await expect(subtaskEdit).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(subtaskDelete).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(subtaskEdit).toHaveText("");
+  await expect(subtaskDelete).toHaveText("");
+  const subtaskTitleButton = dialog.getByRole("button", { name: subtaskTitle, exact: true });
+  const [titleBounds, actionsBounds, rowBounds] = await Promise.all([
+    subtaskTitleButton.boundingBox(),
+    dialog.locator(".details-subtask-actions").boundingBox(),
+    dialog.locator(".details-subtask-row").boundingBox(),
+  ]);
+  if (!titleBounds || !actionsBounds || !rowBounds) throw new Error("Subtask row controls must be visible");
+  expect(actionsBounds.x).toBeGreaterThanOrEqual(titleBounds.x + titleBounds.width);
+  expect(rowBounds.x + rowBounds.width - (actionsBounds.x + actionsBounds.width)).toBeLessThan(16);
+  await subtaskEdit.click();
+  const subtaskInput = dialog.getByRole("textbox", { name: `Edit subtask title ${subtaskTitle}` });
+  await subtaskInput.fill("Unsaved subtask title");
+  await subtaskInput.press("Escape");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("button", { name: subtaskTitle, exact: true })).toBeVisible();
+  await expect(dialog.getByRole("textbox", { name: /Edit subtask title/ })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  await page.getByRole("link", { name: title, exact: true }).click();
+  await dialog.getByRole("button", { name: `Edit subtask ${subtaskTitle}` }).click();
+  const savedTitleInput = dialog.getByRole("textbox", { name: `Edit subtask title ${subtaskTitle}` });
+  await savedTitleInput.fill(`Renamed ${suffix}`);
+  await savedTitleInput.press("Enter");
+  await expect(dialog.getByRole("button", { name: `Renamed ${suffix}`, exact: true })).toBeVisible();
 });
 
 test("keeps the quick edit Location dropdown available until a destination is selected", async ({
@@ -274,7 +349,7 @@ test("keeps optional Add task fields collapsed on mobile until requested", async
   try {
     await page.goto("/");
     await page.getByLabel("Login").fill("admin");
-    await page.getByLabel("Password").fill("todoist-e2e-password");
+    await page.getByRole("textbox", { name: "Password" }).fill("todoist-e2e-password");
     await page.getByRole("button", { name: "Sign in" }).click();
     const quickAdd = page.getByRole("button", { name: "Quick add task" });
     await expect(quickAdd).toBeVisible();
