@@ -38,6 +38,78 @@ test("saves project description Markdown with Ctrl+Enter", async ({ page }, test
   await expect(page.locator(".scope-description .comment-markdown p")).toHaveCount(2);
 });
 
+test("previews, validates, and replaces project tasks and sections from Markdown", async ({
+  page,
+}, testInfo) => {
+  const suffix = `${testInfo.workerIndex}-${Date.now()}`;
+  const projectTitle = `Markdown import ${suffix}`;
+  const api = createE2eApi(page.request);
+  const project = await api.createProject(projectTitle);
+  const oldSection = await api.createSection(`Old section ${suffix}`, project.id);
+  const oldRoot = await api.createTask(`Old root ${suffix}`, { projectId: project.id });
+  await api.createTask(`Old child ${suffix}`, { projectId: project.id, parentId: oldRoot.id });
+  await api.createTask(`Old section task ${suffix}`, { projectId: project.id, sectionId: oldSection.id });
+  await api.createComment(oldRoot.id, "Old comment");
+  const oldAttachment = await api.createAttachment(
+    oldRoot.id,
+    { name: "old.txt", mimeType: "text/plain", buffer: Buffer.from("old attachment") },
+    "Attachment comment",
+  );
+
+  await page.goto(`/?project=${encodeURIComponent(project.id)}`);
+  await page.getByRole("button", { name: "Edit project as Markdown" }).click();
+  const editor = page.getByRole("dialog", { name: "Edit project as Markdown" });
+  const markdown = editor.getByRole("textbox", { name: "Project Markdown" });
+  await expect(editor.getByRole("note")).toContainText("comments, and attachment files");
+  await expect(markdown).toContainText(`Old root ${suffix}`);
+
+  await markdown.fill(
+    `# ${projectTitle}\n\n- [ ] New root\n  - [x] New child\n\n## New section\n\n- [ ] New section task`,
+  );
+  await editor.getByRole("button", { name: "Verify and Preview" }).click();
+  await expect(page.getByText("Markdown verified successfully.")).toBeVisible();
+  const preview = page.getByRole("dialog", { name: "Markdown preview" });
+  await expect(preview).toContainText("New child");
+  await expect(preview.locator(".task-row")).toHaveCount(3);
+  await expect(preview.locator(".task-children .task-row")).toHaveCount(1);
+  await expect(preview.getByRole("heading", { name: "New section", level: 2 })).toBeVisible();
+  await expect(preview.locator('.task-row input[type="checkbox"]').nth(1)).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(preview).toBeHidden();
+  await expect(editor).toBeVisible();
+
+  await markdown.fill(`# ${projectTitle}\n\nunsupported content`);
+  await editor.getByRole("button", { name: "Verify and Save" }).click();
+  await expect(editor.getByRole("alert")).toContainText("use “- [ ] Task” or “## Section” syntax");
+  const oldAttachmentResponse = await page.request.get(`/attachments/${oldAttachment.attachment.id}`);
+  expect(oldAttachmentResponse.status()).toBe(200);
+
+  await markdown.fill(
+    `# ${projectTitle}\n\n- [ ] New root\n  - [x] New child\n\n## New section\n\n- [ ] New section task`,
+  );
+  await editor.getByRole("button", { name: "Verify and Save" }).click();
+  await expect(page.getByText("Project saved successfully.")).toBeVisible();
+  await expect(editor).toBeHidden();
+  await page.reload();
+
+  await expect(page.getByRole("link", { name: "New root", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "New child", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "New section task", exact: true })).toBeVisible();
+  const replacedTasksResponse = await page.request.get("/tasks");
+  const replacedTasksBody = (await replacedTasksResponse.json()) as {
+    tasks: Array<{ title: string; comments: Array<{ body: string }> }>;
+  };
+  expect(replacedTasksBody.tasks.some((task) => task.title === `Old root ${suffix}`)).toBe(false);
+  expect(
+    replacedTasksBody.tasks.flatMap((task) => task.comments.map((comment) => comment.body)),
+  ).not.toContain("Old comment");
+  expect((await page.request.get(`/attachments/${oldAttachment.attachment.id}`)).status()).toBe(404);
+  const sectionsResponse = await page.request.get("/sections");
+  const sectionsBody = (await sectionsResponse.json()) as { sections: Array<{ title: string }> };
+  expect(sectionsBody.sections.some((section) => section.title === `Old section ${suffix}`)).toBe(false);
+  expect(sectionsBody.sections.some((section) => section.title === "New section")).toBe(true);
+});
+
 test("creates subprojects and drags projects into and out of a parent", async ({ page }, testInfo) => {
   const suffix = `${Date.now()}-${testInfo.workerIndex}`;
   const root = `Root ${suffix}`;

@@ -123,6 +123,138 @@ describe("TaskApp", () => {
     expect(await screen.findByRole("heading", { name: "Launch plan" })).toBeInTheDocument();
   });
 
+  it("previews project Markdown and keeps the editor open when the preview closes", async () => {
+    window.history.replaceState({}, "", "/?project=project-1");
+    renderApp({
+      ...baseApi([
+        task({
+          id: "root-task",
+          title: "Plan release",
+          projectId: "project-1",
+          children: [
+            task({
+              id: "child-task",
+              title: "Write tests",
+              parentId: "root-task",
+              projectId: "project-1",
+              completed: true,
+            }),
+          ],
+        }),
+        task({ id: "section-task", title: "Ship build", projectId: "project-1", sectionId: "section-1" }),
+      ]),
+      listProjects: async () => [project({ id: "project-1", title: "Roadmap" })],
+      listSections: async () => [section({ id: "section-1", title: "Next", projectId: "project-1" })],
+    });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit project as Markdown" }));
+    const editor = screen.getByRole("dialog", { name: "Edit project as Markdown" });
+    const markdown = within(editor).getByRole("textbox", { name: "Project Markdown" });
+    expect((markdown as HTMLTextAreaElement).value).toContain("# Roadmap");
+    expect((markdown as HTMLTextAreaElement).value).toContain("- [ ] Plan release");
+    expect((markdown as HTMLTextAreaElement).value).toContain("## Next");
+    expect((markdown as HTMLTextAreaElement).value).toContain("- [ ] Ship build");
+    expect(within(editor).getByRole("note")).toHaveTextContent("comments, and attachment files");
+
+    await userEvent.click(within(editor).getByRole("button", { name: "Verify and Preview" }));
+    const successToast = await screen.findByText("Markdown verified successfully.");
+    expect(successToast).toBeVisible();
+    expect(successToast.closest(".Toastify")?.parentElement).toBe(document.body);
+    const preview = screen.getByRole("dialog", { name: "Markdown preview" });
+    expect(preview).toHaveTextContent("Write tests");
+    expect(preview.querySelectorAll(".task-row")).toHaveLength(3);
+    expect(preview.querySelectorAll(".task-children .task-row")).toHaveLength(1);
+    expect(within(preview).getByRole("heading", { name: "Next", level: 2 })).toBeInTheDocument();
+    expect(preview.querySelectorAll<HTMLInputElement>('.task-row input[type="checkbox"]')[1]?.checked).toBe(
+      true,
+    );
+    await userEvent.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog", { name: "Markdown preview" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Edit project as Markdown" })).toBeInTheDocument();
+  });
+
+  it("validates project Markdown before deleting any existing data and recreates its task tree", async () => {
+    window.history.replaceState({}, "", "/?project=project-1");
+    const deleteTask = vi.fn(async () => undefined);
+    const deleteSection = vi.fn(async () => undefined);
+    const createSection = vi.fn(async (title: string) =>
+      section({ id: "new-section", title, projectId: "project-1" }),
+    );
+    const createTask = vi.fn(
+      async (
+        title: string,
+        projectId: string | null,
+        sectionId: string | null,
+        parentId: string | null,
+      ): Promise<Task> =>
+        task({ id: `created-${createTask.mock.calls.length}`, title, projectId, sectionId, parentId }),
+    );
+    const patchTask = vi.fn(
+      async (id: string, completed: boolean): Promise<Task> =>
+        task({ id, title: "New child", completed, projectId: "project-1" }),
+    );
+    const originalTask = task({
+      id: "old-root",
+      title: "Old task",
+      projectId: "project-1",
+      comments: [
+        { id: "old-comment", body: "Removed with replacement", createdAt: "2026-01-01T00:00:00.000Z" },
+      ],
+    });
+    renderApp({
+      ...baseApi([originalTask]),
+      listProjects: async () => [project({ id: "project-1", title: "Roadmap" })],
+      listSections: async () => [
+        section({ id: "old-section", title: "Old section", projectId: "project-1" }),
+      ],
+      deleteTask,
+      deleteSection,
+      createSection,
+      createTask,
+      patchTask,
+    });
+
+    await userEvent.click(await screen.findByRole("button", { name: "Edit project as Markdown" }));
+    const editor = screen.getByRole("dialog", { name: "Edit project as Markdown" });
+    const markdown = within(editor).getByRole("textbox", { name: "Project Markdown" });
+    await userEvent.clear(markdown);
+    fireEvent.change(markdown, { target: { value: "# Roadmap\n\nnot a task" } });
+    await userEvent.click(within(editor).getByRole("button", { name: "Verify and Preview" }));
+    expect(await within(editor).findByRole("alert")).toHaveTextContent(
+      "use “- [ ] Task” or “## Section” syntax",
+    );
+    expect(screen.queryByRole("dialog", { name: "Markdown preview" })).not.toBeInTheDocument();
+    await userEvent.click(within(editor).getByRole("button", { name: "Verify and Save" }));
+    expect(await within(editor).findByRole("alert")).toHaveTextContent(
+      "use “- [ ] Task” or “## Section” syntax",
+    );
+    expect(deleteTask).not.toHaveBeenCalled();
+    expect(deleteSection).not.toHaveBeenCalled();
+
+    fireEvent.change(markdown, {
+      target: {
+        value: "# Roadmap\n\n- [ ] New root\n  - [x] New child\n\n## New section\n\n- [ ] Section task",
+      },
+    });
+    await userEvent.click(within(editor).getByRole("button", { name: "Verify and Save" }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Edit project as Markdown" })).not.toBeInTheDocument(),
+    );
+    expect(deleteTask).toHaveBeenCalledWith("old-root");
+    expect(deleteSection).toHaveBeenCalledWith("old-section");
+    expect(createSection).toHaveBeenCalledWith("New section", "project-1");
+    expect(createTask.mock.calls).toEqual([
+      ["Section task", "project-1", "new-section", null],
+      ["New root", "project-1", null, null],
+      ["New child", "project-1", null, "created-2"],
+    ]);
+    expect(patchTask).toHaveBeenCalledWith("created-3", true);
+    expect(document.querySelector(".project-markdown-error")).not.toBeInTheDocument();
+    expect(await screen.findByText("Project saved successfully.")).toBeVisible();
+  });
+
   it("saves project descriptions with Ctrl+Enter and renders their Markdown", async () => {
     const updateProject = vi.fn(
       async (id: string, patch: { title?: string; description?: string }): Promise<Project> =>

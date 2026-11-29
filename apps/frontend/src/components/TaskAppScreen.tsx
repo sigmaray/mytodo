@@ -24,6 +24,7 @@ import type { ApplicationApi } from "../api";
 import { AddTaskDialog } from "./AddTaskDialog";
 import { AppSidebar } from "./AppSidebar";
 import { TaskAppOverlays } from "./TaskAppOverlays";
+import { ProjectMarkdownEditor } from "./ProjectMarkdownEditor";
 import { TaskDetailsDialog } from "./TaskDetailsDialog";
 import { AutoFocusTextInput, normalizeLabels } from "./TaskFormFields";
 import { taskQueryKey } from "../queryKeys";
@@ -358,6 +359,13 @@ export const TaskAppScreen = ({
                   >
                     <Edit3 size={18} aria-hidden="true" />
                   </button>
+                  <ProjectMarkdownEditor
+                    project={selectedProject}
+                    sections={allSections}
+                    tasks={allTasks}
+                    api={api}
+                    queryClient={queryClient}
+                  />
                 </div>
               )
             ) : (

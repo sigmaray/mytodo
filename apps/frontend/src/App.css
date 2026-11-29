@@ -401,6 +401,36 @@ h1 {
 
 .header .project-title-heading { display: flex; align-items: center; gap: 5px; min-width: 0; margin-bottom: 17px; }
 .header .project-title-heading h1 { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.project-markdown-edit-trigger { flex: 0 0 auto; border: 1px solid #d7d0ca; border-radius: 7px; padding: 6px 9px; color: #514b46; background: #fff; font-size: .8rem; cursor: pointer; }
+.project-markdown-backdrop,
+.project-markdown-preview-backdrop { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(30 25 22 / .42); }
+.project-markdown-backdrop { z-index: 4000; }
+.project-markdown-preview-backdrop { z-index: 4001; background: rgb(30 25 22 / .3); }
+.project-markdown-dialog,
+.project-markdown-preview-dialog { display: flex; flex-direction: column; width: min(1100px, 100%); max-height: calc(100vh - 32px); gap: 14px; overflow: auto; padding: 22px; border: 1px solid #e5ded7; border-radius: 14px; background: #fff; box-shadow: 0 20px 50px rgb(34 31 31 / .2); }
+.project-markdown-dialog > header,
+.project-markdown-preview-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.project-markdown-dialog h2,
+.project-markdown-preview-dialog h2 { margin: 0; font-size: 1.2rem; }
+.project-markdown-dialog > header button,
+.project-markdown-preview-dialog > header button { border: 0; padding: 2px 8px; background: transparent; font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.project-markdown-warning { margin: 0; border: 1px solid #e9c999; border-radius: 8px; padding: 10px 12px; color: #70450e; background: #fff6e8; }
+.project-markdown-format-hint { margin: -8px 0 0; color: #716861; font-size: .85rem; }
+.project-markdown-dialog textarea { width: 100%; min-height: min(58vh, 620px); resize: vertical; border: 1px solid #cfc6be; border-radius: 8px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9rem; line-height: 1.5; }
+.project-markdown-dialog > footer { display: flex; align-items: center; gap: 8px; }
+.project-markdown-dialog > footer span { flex: 1; }
+.project-markdown-dialog > footer button { min-height: 38px; border: 1px solid #d9cec5; border-radius: 7px; padding: 7px 12px; background: #fff; cursor: pointer; }
+.project-markdown-dialog > footer button.btn-primary { border-color: #b44d2b; color: #fff; background: #b44d2b; }
+.project-markdown-error { margin: 0; color: #a32d22; }
+.project-markdown-preview-dialog { width: min(760px, 100%); }
+.project-markdown-preview-content { overflow: auto; padding: 12px; }
+.project-markdown-preview-board { display: grid; gap: 12px; }
+.project-markdown-preview-board > h3 { margin: 0; }
+.project-markdown-preview-task-row { grid-template-columns: 24px minmax(0, 1fr); cursor: default; }
+.project-markdown-preview-task-row:hover { background: transparent; box-shadow: none; }
+.project-markdown-preview-task-row > input[type="checkbox"] { cursor: default; }
+.project-markdown-preview-scope,
+.project-markdown-preview-section { margin: 0; }
 .project-title-edit-trigger { display: grid; flex: 0 0 32px; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid transparent; border-radius: 8px; color: #756b65; background: transparent; cursor: pointer; }
 .project-title-edit-trigger:hover, .project-title-edit-trigger:focus-visible { color: #b83225; background: #fff2ef; }
 .project-title-edit-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
