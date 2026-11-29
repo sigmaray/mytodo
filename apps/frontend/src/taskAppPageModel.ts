@@ -162,6 +162,8 @@ export const createTaskAppPageModel = ({
     allMarkdown,
     allJson,
     allAdvancedMarkdown,
+    zipExportPending,
+    exportAllZip,
   } = viewModel;
 
   if (pageMode === "dates") {
@@ -231,6 +233,8 @@ export const createTaskAppPageModel = ({
       mode: "export",
       props: {
         copyStatus,
+        zipExportPending,
+        onZipExport: (kind) => void exportAllZip(kind),
         onExport: (kind: ExportKind) => {
           if (kind === "markdown") exportMarkdown();
           else if (kind === "advancedMarkdown") exportAdvancedMarkdown();

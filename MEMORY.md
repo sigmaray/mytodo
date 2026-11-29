@@ -1591,3 +1591,19 @@ Verification:
 
 - После успешного пересоздания задач/секций и инвалидации кэша редактор закрывается и показывает `Project saved successfully.` через общий toast-контейнер. Ошибки API по-прежнему показывают отдельную ошибку в редакторе.
 - Unit и E2E проверяют уведомление об успешном сохранении. Целевой E2E, `pnpm lint`, `pnpm format:check`, `pnpm build`, полный `pnpm test` (133 теста) и `git diff --check` прошли.
+
+## 2026-11-29 — Добавить интервал после project description в advanced Markdown
+
+- `renderAdvancedMarkdownDocument` теперь вставляет пустую строку между description проекта и первыми корневыми задачами, если присутствуют оба блока. Domain-тест проверяет точный разделитель.
+- Domain suite (21 тест), полный `pnpm test` (133 теста), `pnpm lint`, `pnpm format:check`, `pnpm build` и `git diff --check` прошли.
+
+## 2026-11-29 — Включить иерархию подпроектов в Advanced Markdown export
+
+- Полный Advanced Markdown export теперь строит заголовки проектов с путём от корневого проекта (например, `Parent / Child`), и аналогично именует секции подпроектов; сами project/task данные уже экспортировались, но родительская связь не была видна в Markdown.
+- Frontend и E2E тесты проверяют подпроект и его задачу. Целевой E2E, `pnpm lint`, `pnpm format:check`, `pnpm build`, полный `pnpm test` (133 теста) и `git diff --check` прошли.
+
+## 2026-11-29 — Добавить ZIP-экспорт advanced Markdown и JSON с вложениями
+
+- Добавлены ZIP-действия для Inbox/выбранного проекта и полного экспорта: `Advanced markdown with attachments (ZIP)` и `JSON with attachments (ZIP)`. Архив содержит основной документ, бинарные файлы по безопасным относительным путям, `manifest.json` с исходными метаданными и связями task/comment, а также `README.txt`. Advanced Markdown получает относительные ссылки у комментариев; схема JSON не меняется.
+- Файлы скачиваются авторизованным same-origin fetch-ом последовательно; HTTP-ошибка или несовпадение размера прерывает архив и показывает toast, ZIP не скачивается частично. JSZip загружается лениво; eager vendor chunk остался ~427 KiB.
+- Добавлены unit-проверки путей, дедупликации, бинарного содержимого, manifest, пустого списка attachments и ошибок загрузки; E2E покрывает оба ZIP формата и область Inbox/проекта/полного экспорта. Полный E2E (48 тестов), полный `pnpm test` (139 тестов), `pnpm lint`, `pnpm format:check`, `pnpm build` и `git diff --check` прошли.

@@ -1,5 +1,11 @@
 import type { Comment, Project, ProjectId, Section, Task, TaskNode } from "@todoist-clone/domain";
 import {
+  collectAttachmentZipEntries,
+  createAttachmentZipBlob,
+  encodeAttachmentMarkdownPath,
+  safeZipBaseName,
+} from "./attachmentZipExport";
+import {
   allAdvancedMarkdownDocument,
   allMarkdownDocument,
   currentAdvancedMarkdown,
@@ -218,6 +224,29 @@ export const createTaskAppExportModel = ({
     allTasks,
     inboxDescription ?? "",
   );
+  const allAttachmentEntries = collectAttachmentZipEntries(flatTasks);
+  const allAttachmentPaths = new Map(
+    allAttachmentEntries.map((entry) => [entry.id, encodeAttachmentMarkdownPath(entry.path)]),
+  );
+  const allAdvancedMarkdownWithAttachments = allAdvancedMarkdownDocument(
+    allProjects,
+    allSections,
+    allTasks,
+    inboxDescription ?? "",
+    allAttachmentPaths,
+  );
+  const scopeAttachmentEntries = collectAttachmentZipEntries(scopeTasks);
+  const scopeAttachmentPaths = new Map(
+    scopeAttachmentEntries.map((entry) => [entry.id, encodeAttachmentMarkdownPath(entry.path)]),
+  );
+  const advancedMarkdownWithAttachments = currentAdvancedMarkdown(
+    taskTargetLabel,
+    allSections,
+    allTasks,
+    targetProjectId,
+    scopeDescription,
+    scopeAttachmentPaths,
+  );
   const scopedExportData: TaskAppScopedExport = {
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
@@ -254,6 +283,33 @@ export const createTaskAppExportModel = ({
     advancedMarkdown,
     allAdvancedMarkdown,
     scopeJson,
+    exportAdvancedMarkdownZip: async () => {
+      const blob = await createAttachmentZipBlob(
+        "export-advanced.md",
+        advancedMarkdownWithAttachments,
+        scopeAttachmentEntries,
+      );
+      downloadBlob(
+        blob,
+        `${safeZipBaseName(targetProjectId === null ? "Inbox" : taskTargetLabel)}-advanced.zip`,
+      );
+    },
+    exportJsonZip: async () => {
+      const blob = await createAttachmentZipBlob("export.json", scopeJson, scopeAttachmentEntries);
+      downloadBlob(blob, `${safeZipBaseName(targetProjectId === null ? "Inbox" : taskTargetLabel)}-json.zip`);
+    },
+    exportAllAdvancedMarkdownZip: async () => {
+      const blob = await createAttachmentZipBlob(
+        "export-advanced.md",
+        allAdvancedMarkdownWithAttachments,
+        allAttachmentEntries,
+      );
+      downloadBlob(blob, "mytodo-advanced.zip");
+    },
+    exportAllJsonZip: async () => {
+      const blob = await createAttachmentZipBlob("export.json", allJson, allAttachmentEntries);
+      downloadBlob(blob, "mytodo-json.zip");
+    },
     exportMarkdown: () =>
       downloadBlob(new Blob([allMarkdown], { type: "text/markdown;charset=utf-8" }), "mytodo.md"),
     exportAdvancedMarkdown: () =>

@@ -126,6 +126,70 @@ test("includes nested projects and their tasks in the full advanced Markdown exp
   await expect(preview).toContainText(`Nested export task ${suffix}`);
 });
 
+test("downloads Advanced Markdown and JSON ZIP exports for Inbox, project, and all data", async ({
+  page,
+}, testInfo) => {
+  const suffix = `${testInfo.workerIndex}-${Date.now()}`;
+  const api = createE2eApi(page.request);
+  const project = await api.createProject(`ZIP export ${suffix}`);
+  const inboxTask = await api.createTask(`Inbox attachment task ${suffix}`);
+  const projectTask = await api.createTask(`Project attachment task ${suffix}`, { projectId: project.id });
+  const inboxAttachment = await api.createAttachment(
+    inboxTask.id,
+    { name: "inbox file.txt", mimeType: "text/plain", buffer: Buffer.from("inbox") },
+    "Inbox attachment",
+  );
+  const projectAttachment = await api.createAttachment(
+    projectTask.id,
+    { name: "project file.txt", mimeType: "text/plain", buffer: Buffer.from("project") },
+    "Project attachment",
+  );
+  const downloadedAttachmentIds: Array<string> = [];
+  page.on("response", (response) => {
+    const match = response.url().match(/\/attachments\/([^/?]+)/);
+    if (match !== null) downloadedAttachmentIds.push(decodeURIComponent(match[1] ?? ""));
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  for (const [label, filename] of [
+    ["JSON with attachments (ZIP)", "Inbox-json.zip"],
+    ["Advanced markdown with attachments (ZIP)", "Inbox-advanced.zip"],
+  ]) {
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: label }).click();
+    expect((await downloadPromise).suggestedFilename()).toBe(filename);
+  }
+  expect(downloadedAttachmentIds).toContain(inboxAttachment.attachment.id);
+  expect(downloadedAttachmentIds).not.toContain(projectAttachment.attachment.id);
+  await page.getByRole("button", { name: "Close export options" }).click();
+
+  await page.goto(`/?project=${encodeURIComponent(project.id)}`);
+  await page.getByRole("button", { name: "Export", exact: true }).click();
+  for (const [label, filename] of [
+    ["JSON with attachments (ZIP)", `ZIP-export-${suffix}-json.zip`],
+    ["Advanced markdown with attachments (ZIP)", `ZIP-export-${suffix}-advanced.zip`],
+  ]) {
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: label }).click();
+    expect((await downloadPromise).suggestedFilename()).toBe(filename);
+  }
+  expect(downloadedAttachmentIds).toContain(projectAttachment.attachment.id);
+  await page.getByRole("button", { name: "Close export options" }).click();
+
+  await page.goto("/export");
+  for (const [label, filename] of [
+    ["Export all JSON with attachments (ZIP)", "mytodo-json.zip"],
+    ["Export all advanced markdown with attachments (ZIP)", "mytodo-advanced.zip"],
+  ]) {
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: label }).click();
+    expect((await downloadPromise).suggestedFilename()).toBe(filename);
+  }
+  expect(downloadedAttachmentIds).toContain(inboxAttachment.attachment.id);
+  expect(downloadedAttachmentIds).toContain(projectAttachment.attachment.id);
+});
+
 test("creates subprojects and drags projects into and out of a parent", async ({ page }, testInfo) => {
   const suffix = `${Date.now()}-${testInfo.workerIndex}`;
   const root = `Root ${suffix}`;

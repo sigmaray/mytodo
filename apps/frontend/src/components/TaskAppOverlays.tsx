@@ -4,6 +4,7 @@ import type { Project, ProjectId, Section, TaskNode } from "@todoist-clone/domai
 import clsx from "clsx";
 import { ClipboardCopy, Eye, X } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
+import type { ZipExportKind } from "../pages/ExportPage";
 import { copyText, createPlacementOptions } from "../taskAppUtils";
 import { PlacementPicker } from "./PlacementPicker";
 
@@ -49,6 +50,8 @@ export type TaskAppMarkdownModal = {
  * @property {string} scopeJson - JSON export for the selected scope.
  * @property {string} copyStatus - Status of the copy operation.
  * @property setCopyStatus - Updates the copy status.
+ * @property onZipExport - Creates a ZIP archive for the current scope.
+ * @property zipExportPending - Whether a ZIP archive is being prepared.
  */
 type TaskAppOverlaysProps = {
   selectedMoveOpen: boolean;
@@ -94,6 +97,10 @@ type TaskAppOverlaysProps = {
   copyStatus: string;
 
   setCopyStatus: (status: string) => void;
+
+  onZipExport: (kind: ZipExportKind) => void;
+
+  zipExportPending: boolean;
 };
 
 /**
@@ -124,6 +131,8 @@ export const TaskAppOverlays = ({
   scopeJson,
   copyStatus,
   setCopyStatus,
+  onZipExport,
+  zipExportPending,
 }: TaskAppOverlaysProps) => (
   <>
     {selectedMoveOpen ? (
@@ -347,6 +356,13 @@ export const TaskAppOverlays = ({
                   <ClipboardCopy size={16} aria-hidden="true" />
                   Copy advanced markdown
                 </button>
+                <button
+                  type="button"
+                  disabled={zipExportPending}
+                  onClick={() => onZipExport("advancedMarkdown")}
+                >
+                  Advanced markdown with attachments (ZIP)
+                </button>
               </div>
             </section>
             <section className="card export-format-card" aria-labelledby="scope-json-export-title">
@@ -379,6 +395,9 @@ export const TaskAppOverlays = ({
                 >
                   <ClipboardCopy size={16} aria-hidden="true" />
                   Copy JSON
+                </button>
+                <button type="button" disabled={zipExportPending} onClick={() => onZipExport("json")}>
+                  JSON with attachments (ZIP)
                 </button>
               </div>
             </section>

@@ -3,9 +3,10 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { Task, TaskNode } from "@todoist-clone/domain";
 import { Edit3, MoveRight, Plus, Trash2 } from "lucide-react";
 import type { FormEvent, MouseEvent as ReactMouseEvent } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import type { ApplicationApi } from "./api";
+import type { ZipExportKind } from "./pages/ExportPage";
 import { AutoGrowTextarea, buildCalendarDays, calendarMonthLabel } from "./components/TaskFormFields";
 import { renderCommentMarkdown } from "./components/CommentAttachment";
 import { toLocalIsoDate } from "./dateUtils";
@@ -65,6 +66,7 @@ export const useTaskAppViewModel = ({
   attachmentsEnabled,
   inboxDescription,
 }: TaskAppViewModelInput) => {
+  const [zipExportPending, setZipExportPending] = useState(false);
   const {
     dateListFilter,
     calendarMonth,
@@ -506,6 +508,40 @@ export const useTaskAppViewModel = ({
     taskTargetLabel,
     inboxDescription,
   });
+  /** Runs a ZIP download with feedback and prevents concurrent archive generation.
+   * @param exportAction Archive generation and download operation.
+   * @returns A promise resolved after the archive is downloaded or an error is reported.
+   */
+  const runZipExport = async (exportAction: () => Promise<void>): Promise<void> => {
+    if (zipExportPending) return;
+    setZipExportPending(true);
+    try {
+      await exportAction();
+      toast.success("Export ZIP downloaded.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not create the export ZIP.");
+    } finally {
+      setZipExportPending(false);
+    }
+  };
+
+  /** Exports the selected Inbox or project in a ZIP format with attachments.
+   * @param kind Requested archive document format.
+   * @returns A promise resolved after archive generation completes.
+   */
+  const exportScopeZip = (kind: ZipExportKind): Promise<void> =>
+    runZipExport(
+      kind === "advancedMarkdown" ? exportModel.exportAdvancedMarkdownZip : exportModel.exportJsonZip,
+    );
+
+  /** Exports the full workspace in a ZIP format with attachments.
+   * @param kind Requested archive document format.
+   * @returns A promise resolved after archive generation completes.
+   */
+  const exportAllZip = (kind: ZipExportKind): Promise<void> =>
+    runZipExport(
+      kind === "advancedMarkdown" ? exportModel.exportAllAdvancedMarkdownZip : exportModel.exportAllJsonZip,
+    );
   return {
     inboxSections,
     projectSections,
@@ -532,6 +568,9 @@ export const useTaskAppViewModel = ({
     moveSelectedTasks,
     selectionToolbar,
     finishDndDrag,
+    zipExportPending,
+    exportScopeZip,
+    exportAllZip,
     ...exportModel,
   };
 };

@@ -11,8 +11,14 @@ export default defineConfig({
   build: {
     rollupOptions: {
       output: {
-        /** Bundles node_modules dependencies into a shared vendor chunk. */
-        manualChunks: (id) => (id.includes("/node_modules/") ? "vendor" : undefined),
+        /** Keeps ZIP generation dependencies out of the initial vendor chunk. */
+        manualChunks: (id) => {
+          const zipDependency =
+            /\/node_modules\/(?:\.pnpm\/)?(?:jszip|pako|lie|readable-stream|setimmediate)(?:@[^/]+)?\//.test(
+              id,
+            );
+          return id.includes("/node_modules/") && !zipDependency ? "vendor" : undefined;
+        },
       },
     },
   },

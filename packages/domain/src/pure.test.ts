@@ -185,6 +185,34 @@ describe("renderTaskMarkdownDocument", () => {
 });
 
 describe("renderAdvancedMarkdownDocument", () => {
+  it("adds relative links for attachments in the matching comment", () => {
+    const tree = buildTaskTree([
+      task({
+        id: "file-task",
+        title: "Review files",
+        lexicalOrder: "a",
+        comments: [
+          {
+            id: "file-comment",
+            body: "See the plan",
+            createdAt: "2026-11-29T00:00:00.000Z",
+            attachments: [{ id: "file-1", name: "plan [final].txt", mimeType: "text/plain", size: 4 }],
+          },
+        ],
+      }),
+    ]);
+
+    expect(
+      renderAdvancedMarkdownDocument(
+        "Project",
+        tree,
+        [],
+        "",
+        new Map([["file-1", "attachments/file-1/plan%20%5Bfinal%5D.txt"]]),
+      ),
+    ).toContain("  >   - [plan \\[final\\].txt](attachments/file-1/plan%20%5Bfinal%5D.txt)");
+  });
+
   it("includes task descriptions, dates, labels, comments, and scope descriptions", () => {
     const tree = buildTaskTree([
       task({

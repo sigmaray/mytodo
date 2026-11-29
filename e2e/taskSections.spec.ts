@@ -240,10 +240,10 @@ test("creates projects, sections, subtasks, and exports markdown", async ({ cont
   await page.getByRole("button", { name: "Export all markdown" }).click();
   expect((await markdownDownload).suggestedFilename()).toBe("mytodo.md");
   const advancedMarkdownDownload = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export all advanced markdown" }).click();
+  await page.getByRole("button", { name: "Export all advanced markdown", exact: true }).click();
   expect((await advancedMarkdownDownload).suggestedFilename()).toBe("mytodo-advanced.md");
   const jsonDownload = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Export all JSON" }).click();
+  await page.getByRole("button", { name: "Export all JSON", exact: true }).click();
   expect((await jsonDownload).suggestedFilename()).toBe("mytodo.json");
   await page.getByRole("button", { name: "Copy all JSON" }).click();
   await expect(page.locator(".export-page [role=status]")).toHaveText("All JSON copied");

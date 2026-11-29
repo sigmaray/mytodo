@@ -368,7 +368,11 @@ const quoteMarkdownText = (value: string, prefix: string): Array<string> =>
  * @param {number} depth
  * @returns {Array<string>}
  */
-const renderAdvancedTaskMarkdown = (task: TaskNode, depth: number): Array<string> => {
+const renderAdvancedTaskMarkdown = (
+  task: TaskNode,
+  depth: number,
+  attachmentPaths?: ReadonlyMap<string, string>,
+): Array<string> => {
   /** Render details as a nested quote so they remain visually associated with the task. */
   const indent = "  ".repeat(depth);
   const detailPrefix = `${indent}  `;
@@ -384,11 +388,20 @@ const renderAdvancedTaskMarkdown = (task: TaskNode, depth: number): Array<string
       ? []
       : [
           `${detailPrefix}> **Comments:**`,
-          ...task.comments.flatMap((comment) =>
-            quoteMarkdownText(`- ${comment.createdAt} — ${comment.body}`, detailPrefix),
-          ),
+          ...task.comments.flatMap((comment) => [
+            ...quoteMarkdownText(`- ${comment.createdAt} — ${comment.body}`, detailPrefix),
+            ...(comment.attachments ?? []).flatMap((attachment) => {
+              const path = attachmentPaths?.get(attachment.id);
+              return path === undefined
+                ? []
+                : quoteMarkdownText(
+                    `  - [${attachment.name.replace(/[\\[\]]/g, "\\$&")}](${path})`,
+                    detailPrefix,
+                  );
+            }),
+          ]),
         ]),
-    ...task.children.flatMap((child) => renderAdvancedTaskMarkdown(child, depth + 1)),
+    ...task.children.flatMap((child) => renderAdvancedTaskMarkdown(child, depth + 1, attachmentPaths)),
   ];
   return [`${indent}- [${checkbox(task.completed)}] ${task.title}`, ...details];
 };
@@ -400,6 +413,7 @@ const renderAdvancedTaskMarkdown = (task: TaskNode, depth: number): Array<string
  * @param {Array<TaskNode>} tasks
  * @param {Array<{ title: string; tasks: Array<TaskNode>; description?: string }>} [sections]
  * @param [description]
+ * @param {ReadonlyMap<string, string>} [attachmentPaths] Relative paths for attachments in ZIP exports.
  * @returns {string}
  */
 export const renderAdvancedMarkdownDocument = (
@@ -407,12 +421,13 @@ export const renderAdvancedMarkdownDocument = (
   tasks: Array<TaskNode>,
   sections: Array<{ title: string; tasks: Array<TaskNode>; description?: string }> = [],
   description = "",
+  attachmentPaths?: ReadonlyMap<string, string>,
 ): string => {
   /** General notes and top-level tasks form the main body of the document. */
   const body = [
     ...(description.length > 0 ? quoteMarkdownText(`**Description:** ${description}`, "") : []),
     ...(description.length > 0 && tasks.length > 0 ? [""] : []),
-    ...tasks.flatMap((task) => renderAdvancedTaskMarkdown(task, 0)),
+    ...tasks.flatMap((task) => renderAdvancedTaskMarkdown(task, 0, attachmentPaths)),
   ];
   const sectionContent = sections.flatMap((section, index) => [
     ...(body.length > 0 || index > 0 ? [""] : []),
@@ -420,7 +435,7 @@ export const renderAdvancedMarkdownDocument = (
     "",
     ...(section.description ? quoteMarkdownText(`**Description:** ${section.description}`, "") : []),
     ...(section.tasks.length > 0
-      ? section.tasks.flatMap((task) => renderAdvancedTaskMarkdown(task, 0))
+      ? section.tasks.flatMap((task) => renderAdvancedTaskMarkdown(task, 0, attachmentPaths))
       : ["_No tasks._"]),
   ]);
   return [

@@ -266,6 +266,7 @@ export const currentAdvancedMarkdown = (
   allTasks: Array<TaskNode>,
   targetProjectId: ProjectId | null,
   description: string,
+  attachmentPaths?: ReadonlyMap<string, string>,
 ) =>
   /** The domain package formatter builds task nesting and details. */
   renderAdvancedMarkdownDocument(
@@ -278,6 +279,7 @@ export const currentAdvancedMarkdown = (
         tasks: allTasks.filter((task) => task.projectId === targetProjectId && task.sectionId === section.id),
       })),
     description,
+    attachmentPaths,
   );
 
 /**
@@ -355,6 +357,7 @@ export const allAdvancedMarkdownDocument = (
   sections: Array<Section>,
   tasks: Array<TaskNode>,
   inboxDescription: string,
+  attachmentPaths?: ReadonlyMap<string, string>,
 ) => {
   const projectsById = new Map(projects.map((project) => [project.id, project]));
 
@@ -387,6 +390,8 @@ export const allAdvancedMarkdownDocument = (
           })),
       ]),
     ],
+    "",
+    attachmentPaths,
   );
 };
 

@@ -6,6 +6,8 @@ import { ClipboardCopy, Download, Eye } from "lucide-react";
  * @typedef {"markdown" | "advancedMarkdown" | "json"} ExportKind
  */
 export type ExportKind = "markdown" | "advancedMarkdown" | "json";
+/** ZIP export variants that include binary comment attachments. */
+export type ZipExportKind = "advancedMarkdown" | "json";
 
 /**
  * Labels and handlers for one export format card.
@@ -19,6 +21,9 @@ export type ExportKind = "markdown" | "advancedMarkdown" | "json";
  * @property onDownload - Downloads data in the selected format.
  * @property onCopy - Copies data to the clipboard.
  * @property onPreview - Opens a data preview.
+ * @property zipLabel - Optional label for a ZIP download action.
+ * @property onZipExport - Optional callback for a ZIP download action.
+ * @property zipExportPending - Whether ZIP generation is currently running.
  */
 type ExportFormatCardProps = {
   title: string;
@@ -36,6 +41,12 @@ type ExportFormatCardProps = {
   onCopy: () => void;
 
   onPreview: () => void;
+
+  zipLabel?: string;
+
+  onZipExport?: () => void;
+
+  zipExportPending?: boolean;
 };
 
 /**
@@ -52,6 +63,9 @@ const ExportFormatCard = ({
   onDownload,
   onCopy,
   onPreview,
+  zipLabel,
+  onZipExport,
+  zipExportPending = false,
 }: ExportFormatCardProps) => (
   <section className="card export-format-card" aria-label={`${title} export`}>
     <div>
@@ -71,6 +85,12 @@ const ExportFormatCard = ({
         <Eye size={16} aria-hidden="true" />
         {previewLabel}
       </button>
+      {zipLabel !== undefined && onZipExport !== undefined ? (
+        <button type="button" disabled={zipExportPending} onClick={onZipExport}>
+          <Download size={16} aria-hidden="true" />
+          {zipExportPending ? "Preparing ZIP…" : zipLabel}
+        </button>
+      ) : null}
     </div>
   </section>
 );
@@ -92,6 +112,10 @@ export type ExportPageProps = {
   onCopy: (kind: ExportKind) => void;
 
   onPreview: (kind: ExportKind) => void;
+
+  onZipExport: (kind: ZipExportKind) => void;
+
+  zipExportPending: boolean;
 };
 
 /**
@@ -99,7 +123,14 @@ export type ExportPageProps = {
  *
  * @param {ExportPageProps} parameter1
  */
-export const ExportPage = ({ copyStatus, onExport, onCopy, onPreview }: ExportPageProps) => (
+export const ExportPage = ({
+  copyStatus,
+  onExport,
+  onCopy,
+  onPreview,
+  onZipExport,
+  zipExportPending,
+}: ExportPageProps) => (
   <section className="export-page" aria-label="Export data">
     <ExportFormatCard
       title="Markdown"
@@ -120,6 +151,9 @@ export const ExportPage = ({ copyStatus, onExport, onCopy, onPreview }: ExportPa
       onDownload={() => onExport("advancedMarkdown")}
       onCopy={() => onCopy("advancedMarkdown")}
       onPreview={() => onPreview("advancedMarkdown")}
+      zipLabel="Export all advanced markdown with attachments (ZIP)"
+      onZipExport={() => onZipExport("advancedMarkdown")}
+      zipExportPending={zipExportPending}
     />
     <ExportFormatCard
       title="JSON"
@@ -130,6 +164,9 @@ export const ExportPage = ({ copyStatus, onExport, onCopy, onPreview }: ExportPa
       onDownload={() => onExport("json")}
       onCopy={() => onCopy("json")}
       onPreview={() => onPreview("json")}
+      zipLabel="Export all JSON with attachments (ZIP)"
+      onZipExport={() => onZipExport("json")}
+      zipExportPending={zipExportPending}
     />
     {copyStatus.length > 0 ? (
       <p className="muted" role="status">

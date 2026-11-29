@@ -233,6 +233,8 @@ export const TaskAppScreen = ({
     scopeProject,
     advancedMarkdown,
     scopeJson,
+    zipExportPending,
+    exportScopeZip,
   } = viewModel;
   const markdownFloating = useFloating({ open: markdownModal !== null });
   const dndSensors = useSensors(
@@ -434,6 +436,8 @@ export const TaskAppScreen = ({
           scopeJson={scopeJson}
           copyStatus={copyStatus}
           setCopyStatus={setCopyStatus}
+          onZipExport={(kind) => void exportScopeZip(kind)}
+          zipExportPending={zipExportPending}
         />
         <AddTaskDialog
           draft={{
