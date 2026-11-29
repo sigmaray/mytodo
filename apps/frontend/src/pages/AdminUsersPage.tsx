@@ -1,64 +1,62 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { Edit3, Trash2, UserPlus, X } from "lucide-react";
+import type { ReactNode, FormEvent } from "react";
 import { useEffect, useState } from "react";
-import type { ApplicationApi } from "../api";
+import type { ApplicationApi, ManagedUser } from "../api";
 import { authStatusQueryKey } from "../queryKeys";
 
-/**
- * Editable values shown for an account row.
- *
- * @typedef {Object} UserDraft
- * @property {string} username - Draft login name for the user row.
- * @property {string} password - New password, or an empty string to keep the current one.
- * @property {boolean} isAdmin - Draft administrator role.
+/** Dialog state selects whether account data is being created or edited.
+ * @property mode - Operation represented by the dialog.
+ * @property user - Existing account when editing.
  */
-type UserDraft = {
+type UserDialog = { mode: "create" } | { mode: "edit"; user: ManagedUser };
+
+/** Mutable field values shared by the create and edit forms.
+ * @property username - Account login being edited.
+ * @property password - New password, or blank when unchanged.
+ * @property passwordConfirmation - Repeated password used to catch entry mistakes.
+ * @property isAdmin - Whether the account has administrator access.
+ */
+type UserForm = {
   username: string;
   password: string;
+  passwordConfirmation: string;
   isAdmin: boolean;
 };
 
-/**
- * API and sidebar for the account administration page.
- *
- * @typedef {Object} AdminUsersPageProps
- * @property {ApplicationApi} api - API operations for server data.
- * @property {ReactNode} [sidebar] - Navigation sidebar.
+/** API and optional navigation sidebar for user management.
+ * @property api - Authenticated account API operations.
+ * @property sidebar - Application navigation rendered beside the workspace.
  */
 type AdminUsersPageProps = {
   api: ApplicationApi;
-
   sidebar?: ReactNode;
 };
 
-/**
- * Allows administrators to create, update, and delete accounts.
- *
- * @param {AdminUsersPageProps} parameter1
- * @returns The account administration page.
+/** Returns empty fields for a new account dialog.
+ * @returns Initial form values.
+ */
+const emptyUserForm = (): UserForm => ({
+  username: "",
+  password: "",
+  passwordConfirmation: "",
+  isAdmin: false,
+});
+
+/** Provides account creation and editing through focused dialogs.
+ * @param props API operations and optional sidebar.
+ * @returns User management page.
  */
 export const AdminUsersPage = ({ api, sidebar }: AdminUsersPageProps) => {
   const queryClient = useQueryClient();
   const users = useQuery({ queryKey: ["users"], queryFn: api.listUsers });
-  const [newUsername, setNewUsername] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [newIsAdmin, setNewIsAdmin] = useState(false);
-  const [userDrafts, setUserDrafts] = useState<Record<string, UserDraft>>({});
-  useEffect(() => {
-    /** Create a separate editable draft for each user row. */
-    if (users.data !== undefined)
-      setUserDrafts(
-        Object.fromEntries(
-          users.data.map((user) => [
-            user.id,
-            { username: user.username, password: "", isAdmin: user.isAdmin },
-          ]),
-        ),
-      );
-  }, [users.data]);
+  const [dialog, setDialog] = useState<UserDialog | null>(null);
+  const [form, setForm] = useState<UserForm>(emptyUserForm);
+  const [formError, setFormError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
 
-  /**
-   * Invalidation refreshes both the account table and the current user's status.
+  /** Refreshes account data and the current user's capabilities after a mutation.
+   * @returns Completion of both query invalidations.
    */
   const refreshUsers = async () =>
     Promise.all([
@@ -68,11 +66,11 @@ export const AdminUsersPage = ({ api, sidebar }: AdminUsersPageProps) => {
   const createUser = useMutation({
     mutationFn: api.createUser,
     onSuccess: async () => {
-      setNewUsername("");
-      setNewPassword("");
-      setNewIsAdmin(false);
       await refreshUsers();
+      setDialog(null);
     },
+    onError: () =>
+      setFormError("Could not create user. Usernames must be unique and passwords cannot be empty."),
   });
   const updateUser = useMutation({
     mutationFn: ({
@@ -82,10 +80,91 @@ export const AdminUsersPage = ({ api, sidebar }: AdminUsersPageProps) => {
       id: string;
       patch: { username?: string; password?: string; isAdmin?: boolean };
     }) => api.updateUser(id, patch),
-    onSuccess: refreshUsers,
+    onSuccess: async () => {
+      await refreshUsers();
+      setDialog(null);
+    },
+    onError: () =>
+      setFormError(
+        "Could not update user. Usernames must be unique and at least one administrator must remain.",
+      ),
   });
-  const deleteUser = useMutation({ mutationFn: api.deleteUser, onSuccess: refreshUsers });
+  const deleteUser = useMutation({
+    mutationFn: api.deleteUser,
+    onSuccess: refreshUsers,
+    onError: () => setDeleteError("Could not delete user."),
+  });
   const adminCount = (users.data ?? []).filter((user) => user.isAdmin).length;
+
+  /** Opens a fresh creation form and clears errors from earlier attempts. */
+  const openCreateDialog = () => {
+    setForm(emptyUserForm());
+    setFormError("");
+    setDialog({ mode: "create" });
+  };
+
+  /** Opens the edit form populated from the selected account.
+   * @param user Account selected for editing.
+   */
+  const openEditDialog = (user: ManagedUser) => {
+    setForm({ username: user.username, password: "", passwordConfirmation: "", isAdmin: user.isAdmin });
+    setFormError("");
+    setDialog({ mode: "edit", user });
+  };
+
+  /** Validates local fields before submitting the selected account operation.
+   * @param event Form submission event.
+   */
+  const submitUserForm = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!dialog) return;
+    const username = form.username.trim().toLowerCase();
+    if (!username) {
+      setFormError("Username is required.");
+      return;
+    }
+    if (dialog.mode === "create" && !form.password) {
+      setFormError("Password is required.");
+      return;
+    }
+    if (form.password || form.passwordConfirmation) {
+      if (!form.password) {
+        setFormError("Enter a password to confirm.");
+        return;
+      }
+      if (form.password !== form.passwordConfirmation) {
+        setFormError("Password confirmation does not match.");
+        return;
+      }
+    }
+    setFormError("");
+    if (dialog.mode === "create") {
+      createUser.mutate({ username, password: form.password, isAdmin: form.isAdmin });
+      return;
+    }
+    updateUser.mutate({
+      id: dialog.user.id,
+      patch: { username, isAdmin: form.isAdmin, ...(form.password ? { password: form.password } : {}) },
+    });
+  };
+
+  const isSaving = createUser.isPending || updateUser.isPending;
+  const dialogTitle = dialog?.mode === "edit" ? `Edit user ${dialog.user.username}` : "Create user";
+
+  useEffect(() => {
+    if (!dialog || isSaving) return;
+    /** Closes the active account dialog when Escape is pressed anywhere in the page.
+     * @param event Keyboard event dispatched by the browser.
+     */
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setDialog(null);
+      }
+    };
+    window.addEventListener("keydown", handleDialogKeyDown);
+    return () => window.removeEventListener("keydown", handleDialogKeyDown);
+  }, [dialog, isSaving]);
 
   return (
     <main className="shell app-layout">
@@ -96,157 +175,166 @@ export const AdminUsersPage = ({ api, sidebar }: AdminUsersPageProps) => {
           <p className="settings-intro">Create and manage workspace accounts.</p>
         </header>
         <section className="settings-group user-management" aria-label="Manage users">
-          <h2>Create user</h2>
-          <form
-            className="settings-credentials"
-            onSubmit={(event) => {
-              event.preventDefault();
-              /** Normalize the username on submit so uniqueness does not depend on letter case. */
-              createUser.mutate({
-                username: newUsername.trim().toLowerCase(),
-                password: newPassword,
-                isAdmin: newIsAdmin,
-              });
-            }}
-          >
-            <label>
-              Username
-              <input
-                required
-                maxLength={64}
-                autoComplete="username"
-                value={newUsername}
-                onChange={(event) => setNewUsername(event.target.value)}
-              />
-            </label>
-            <label>
-              Password
-              <input
-                required
-                type="password"
-                autoComplete="new-password"
-                value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
-              />
-            </label>
-            <label className="settings-checkbox">
-              <input
-                type="checkbox"
-                checked={newIsAdmin}
-                onChange={(event) => setNewIsAdmin(event.target.checked)}
-              />
-              Administrator
-            </label>
-            <button className="settings-save" type="submit" disabled={createUser.isPending}>
-              Create user
+          <div className="admin-users-toolbar">
+            <button className="settings-save" type="button" onClick={openCreateDialog}>
+              <UserPlus size={16} aria-hidden="true" /> Create user
             </button>
-          </form>
-          {createUser.isError ? (
-            <p className="error" role="alert">
-              Could not create user. Usernames must be unique and passwords cannot be empty.
-            </p>
-          ) : null}
+          </div>
           {users.isLoading ? <p className="muted">Loading users…</p> : null}
           {users.isError ? (
             <p className="error" role="alert">
               Unable to load users.
             </p>
           ) : null}
-          <h2>Accounts</h2>
-          <div className="managed-users">
-            {(users.data ?? []).map((user) => {
-              const draft = userDrafts[user.id] ?? {
-                username: user.username,
-                password: "",
-                isAdmin: user.isAdmin,
-              };
-              return (
-                <form
-                  className="managed-user"
-                  key={user.id}
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    /** An empty password means the account password remains unchanged. */
-                    updateUser.mutate({
-                      id: user.id,
-                      patch: {
-                        username: draft.username.trim().toLowerCase(),
-                        isAdmin: draft.isAdmin,
-                        ...(draft.password ? { password: draft.password } : {}),
-                      },
-                    });
-                  }}
-                >
-                  <label>
-                    Username
-                    <input
-                      required
-                      maxLength={64}
-                      autoComplete="username"
-                      value={draft.username}
-                      onChange={(event) =>
-                        setUserDrafts((current) => ({
-                          ...current,
-                          [user.id]: { ...draft, username: event.target.value },
-                        }))
-                      }
-                    />
-                  </label>
-                  <label>
-                    New password
-                    <input
-                      type="password"
-                      autoComplete="new-password"
-                      placeholder="Leave blank to keep"
-                      value={draft.password}
-                      onChange={(event) =>
-                        setUserDrafts((current) => ({
-                          ...current,
-                          [user.id]: { ...draft, password: event.target.value },
-                        }))
-                      }
-                    />
-                  </label>
-                  <label className="settings-checkbox">
-                    <input
-                      type="checkbox"
-                      checked={draft.isAdmin}
-                      onChange={(event) =>
-                        setUserDrafts((current) => ({
-                          ...current,
-                          [user.id]: { ...draft, isAdmin: event.target.checked },
-                        }))
-                      }
-                    />
-                    Administrator
-                  </label>
-                  <button type="submit" disabled={updateUser.isPending}>
-                    Save
-                  </button>
-                  {/** Prevents deleting the last administrator account. */}
-                  <button
-                    type="button"
-                    className="danger"
-                    disabled={deleteUser.isPending || (user.isAdmin && adminCount < 2)}
-                    onClick={() => {
-                      /** Require confirmation before cascading deletion of user data. */
-                      if (window.confirm(`Delete user ${user.username} and all their task data?`))
-                        deleteUser.mutate(user.id);
-                    }}
-                  >
-                    Delete
-                  </button>
-                </form>
-              );
-            })}
-          </div>
-          {updateUser.isError || deleteUser.isError ? (
+          {deleteError ? (
             <p className="error" role="alert">
-              Unable to update users. Keep at least one administrator and use unique usernames.
+              {deleteError}
             </p>
+          ) : null}
+          {!users.isLoading && !users.isError ? (
+            <div className="admin-users-table-wrap">
+              <table className="admin-users-table">
+                <thead>
+                  <tr>
+                    <th scope="col">ID</th>
+                    <th scope="col">Username</th>
+                    <th scope="col">Administrator</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(users.data ?? []).map((user) => (
+                    <tr key={user.id}>
+                      <td className="admin-user-id">{user.id}</td>
+                      <td>{user.username}</td>
+                      <td>
+                        <span className={user.isAdmin ? "admin-role-badge is-admin" : "admin-role-badge"}>
+                          {user.isAdmin ? "Yes" : "No"}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="admin-user-actions">
+                          <button
+                            type="button"
+                            aria-label={`Edit user ${user.username}`}
+                            title="Edit user"
+                            onClick={() => openEditDialog(user)}
+                          >
+                            <Edit3 size={16} aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            className="danger"
+                            aria-label={`Delete user ${user.username}`}
+                            title="Delete user"
+                            disabled={deleteUser.isPending || (user.isAdmin && adminCount < 2)}
+                            onClick={() => {
+                              setDeleteError("");
+                              if (window.confirm(`Delete user ${user.username} and all their task data?`))
+                                deleteUser.mutate(user.id);
+                            }}
+                          >
+                            <Trash2 size={16} aria-hidden="true" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : null}
         </section>
       </section>
+      {dialog ? (
+        <div
+          className="admin-user-dialog-backdrop"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isSaving) setDialog(null);
+          }}
+        >
+          <section
+            className="admin-user-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="admin-user-dialog-title"
+          >
+            <header className="admin-user-dialog-header">
+              <h2 id="admin-user-dialog-title">{dialogTitle}</h2>
+              <button
+                type="button"
+                aria-label="Close dialog"
+                className="admin-dialog-close"
+                disabled={isSaving}
+                onClick={() => setDialog(null)}
+              >
+                <X size={18} aria-hidden="true" />
+              </button>
+            </header>
+            <form className="admin-user-form" noValidate onSubmit={submitUserForm}>
+              <label>
+                Username
+                <input
+                  required
+                  maxLength={64}
+                  autoComplete="username"
+                  value={form.username}
+                  onChange={(event) => setForm((current) => ({ ...current, username: event.target.value }))}
+                />
+              </label>
+              <label>
+                {dialog.mode === "create" ? "Password" : "New password"}
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  required={dialog.mode === "create"}
+                  placeholder={dialog.mode === "edit" ? "Leave blank to keep current" : undefined}
+                  value={form.password}
+                  onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
+                />
+              </label>
+              <label>
+                Confirm password
+                <input
+                  type="password"
+                  autoComplete="new-password"
+                  required={dialog.mode === "create"}
+                  value={form.passwordConfirmation}
+                  onChange={(event) =>
+                    setForm((current) => ({ ...current, passwordConfirmation: event.target.value }))
+                  }
+                />
+              </label>
+              <label className="settings-checkbox">
+                <input
+                  type="checkbox"
+                  checked={form.isAdmin}
+                  onChange={(event) => setForm((current) => ({ ...current, isAdmin: event.target.checked }))}
+                />{" "}
+                Administrator
+              </label>
+              {formError ? (
+                <p className="error admin-user-form-error" role="alert">
+                  {formError}
+                </p>
+              ) : null}
+              <footer className="admin-user-dialog-actions">
+                <button
+                  className="settings-logout"
+                  type="button"
+                  disabled={isSaving}
+                  onClick={() => setDialog(null)}
+                >
+                  Cancel
+                </button>
+                <button className="settings-save" type="submit" disabled={isSaving}>
+                  {isSaving ? "Saving…" : dialog.mode === "create" ? "Create user" : "Save changes"}
+                </button>
+              </footer>
+            </form>
+          </section>
+        </div>
+      ) : null}
     </main>
   );
 };

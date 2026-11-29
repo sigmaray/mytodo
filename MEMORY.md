@@ -1635,3 +1635,23 @@ Verification:
 - Добавлены ZIP-действия для Inbox/выбранного проекта и полного экспорта: `Advanced markdown with attachments (ZIP)` и `JSON with attachments (ZIP)`. Архив содержит основной документ, бинарные файлы по безопасным относительным путям, `manifest.json` с исходными метаданными и связями task/comment, а также `README.txt`. Advanced Markdown получает относительные ссылки у комментариев; схема JSON не меняется.
 - Файлы скачиваются авторизованным same-origin fetch-ом последовательно; HTTP-ошибка или несовпадение размера прерывает архив и показывает toast, ZIP не скачивается частично. JSZip загружается лениво; eager vendor chunk остался ~427 KiB.
 - Добавлены unit-проверки путей, дедупликации, бинарного содержимого, manifest, пустого списка attachments и ошибок загрузки; E2E покрывает оба ZIP формата и область Inbox/проекта/полного экспорта. Полный E2E (48 тестов), полный `pnpm test` (139 тестов), `pnpm lint`, `pnpm format:check`, `pnpm build` и `git diff --check` прошли.
+
+## 2026-11-29 — User management dialogs and table
+- Replaced inline user creation/edit forms with a user table showing ID, username, administrator status, and edit/delete actions.
+- Added create and edit dialogs with password confirmation, inline validation/API errors, and kept last-administrator deletion protection.
+- Updated frontend unit coverage and account-management E2E flows for creation, editing, table contents, and deletion.
+- Checks passed: `pnpm format:check`, `pnpm lint`, `pnpm test` (146 tests), and `pnpm build` (largest JS chunk 427 KiB).
+- E2E could not start because the configured PostgreSQL database at `127.0.0.1:5432/todoist_e2e` is unavailable; the migration command exits before Playwright starts.
+
+## 2026-11-29 — Escape closes user management dialogs
+- Added a keyboard listener while a Create user or Edit user dialog is open; Escape closes the active dialog unless a save mutation is in progress.
+- Added a frontend unit test covering Escape for both dialog modes.
+- Checks passed: `pnpm format:check`, `pnpm lint`, `pnpm --filter @todoist-clone/frontend exec vitest run src/App.test.tsx` (15 tests), frontend build, and `git diff --check`.
+
+## 2026-11-29 — Remove redundant Users heading
+- Removed the `Users` subheading above the user table; the page title and labeled section still identify the area.
+- Checks passed: format, lint, frontend App tests (15), and diff whitespace check.
+
+## 2026-11-29 — Remove user-management top margin
+- Removed the `.user-management` top margin and its now-empty CSS rule.
+- Checks passed: format, lint, and diff whitespace check.

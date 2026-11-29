@@ -1631,75 +1631,193 @@ body {
   margin: -4px 0 0 26px;
 }
 
-.user-management {
-  margin-top: 22px;
+.admin-users-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
 }
 
-.user-management h2 {
+.admin-users-toolbar h2 {
   margin: 0;
   font-size: 18px;
 }
 
-.user-management > .settings-credentials {
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  align-items: end;
+.admin-users-toolbar .settings-save {
+  flex: 0 0 auto;
 }
 
-.user-management .settings-checkbox {
-  align-items: center;
-}
-
-.user-management .settings-checkbox input {
-  margin-top: 0;
-}
-
-.managed-users {
-  display: grid;
-  gap: 10px;
-}
-
-.managed-user {
-  display: grid;
-  grid-template-columns: minmax(130px, 1fr) minmax(150px, 1fr) auto auto auto;
-  align-items: end;
-  gap: 10px;
+.admin-users-table-wrap {
+  overflow-x: auto;
   border: 1px solid #eeeae7;
   border-radius: 8px;
-  padding: 12px;
 }
 
-.managed-user > label:not(.settings-checkbox) {
+.admin-users-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.admin-users-table th,
+.admin-users-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #eeeae7;
+}
+
+.admin-users-table th {
+  color: #6b625d;
+  background: #faf9f8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.admin-users-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-user-id {
+  max-width: 170px;
+  color: #726a65;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.admin-role-badge {
+  display: inline-block;
+  min-width: 30px;
+  color: #726a65;
+}
+
+.admin-role-badge.is-admin {
+  color: #287544;
+  font-weight: 600;
+}
+
+.admin-user-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-user-actions button,
+.admin-dialog-close {
+  display: inline-grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1px solid #e7e5e3;
+  border-radius: 6px;
+  color: #514943;
+  background: #fff;
+  cursor: pointer;
+}
+
+.admin-user-actions button:hover:not(:disabled),
+.admin-dialog-close:hover:not(:disabled) {
+  background: #f7f5f3;
+}
+
+.admin-user-actions button.danger {
+  color: #b42318;
+}
+
+.admin-user-actions button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.admin-user-dialog-backdrop {
+  position: fixed;
+  z-index: 1200;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(25 20 18 / 45%);
+}
+
+.admin-user-dialog {
+  width: min(100%, 480px);
+  max-height: min(90vh, 760px);
+  overflow-y: auto;
+  border-radius: 12px;
+  padding: 22px;
+  background: #fff;
+  box-shadow: 0 18px 55px rgb(0 0 0 / 22%);
+}
+
+.admin-user-dialog-header,
+.admin-user-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.admin-user-dialog-header {
+  margin-bottom: 18px;
+}
+
+.admin-user-dialog-header h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.admin-user-form {
+  display: grid;
+  gap: 14px;
+}
+
+.admin-user-form > label:not(.settings-checkbox) {
   display: grid;
   gap: 6px;
 }
 
-.managed-user input:not([type="checkbox"]) {
+.admin-user-form input:not([type="checkbox"]) {
   width: 100%;
-  min-height: 38px;
+  min-height: 42px;
   box-sizing: border-box;
   border: 1px solid #ddd9d5;
   border-radius: 6px;
-  padding: 7px 9px;
+  padding: 8px 10px;
   font: inherit;
 }
 
-.managed-user button {
-  min-height: 38px;
-  border: 1px solid #ddd9d5;
-  border-radius: 6px;
-  background: #fff;
-  padding: 7px 10px;
-  font: inherit;
-  cursor: pointer;
+.admin-user-form .settings-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.managed-user button.danger {
-  color: #b42318;
+.admin-user-form .settings-checkbox input {
+  margin: 0;
+}
+
+.admin-user-form-error {
+  margin: 0;
+}
+
+.admin-user-dialog-actions {
+  justify-content: flex-end;
+  margin-top: 6px;
 }
 
 @media (max-width: 700px) {
-  .managed-user {
-    grid-template-columns: 1fr 1fr;
+  .admin-users-table th,
+  .admin-users-table td {
+    padding: 10px;
+  }
+
+  .admin-users-table th:first-child,
+  .admin-users-table td:first-child {
+    display: none;
+  }
+
+  .admin-user-dialog {
+    padding: 18px;
   }
 }
 

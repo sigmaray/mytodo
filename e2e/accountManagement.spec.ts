@@ -21,10 +21,23 @@ test("administrators manage accounts on a separate page", async ({ page }, testI
   await page.getByRole("link", { name: "User management" }).click();
   await expect(page).toHaveURL(/\/admin\/users$/);
   await expect(page.getByRole("heading", { name: "User management" })).toBeVisible();
-  await page.getByLabel("Username").first().fill(username);
-  await page.getByLabel("Password", { exact: true }).fill("x");
+  await expect(page.getByRole("columnheader", { name: "ID" })).toBeVisible();
   await page.getByRole("button", { name: "Create user" }).click();
-  await expect(page.locator(`.managed-users input[value="${username}"]`)).toBeVisible();
+  const createDialog = page.getByRole("dialog", { name: "Create user" });
+  await createDialog.getByLabel("Username").fill(username);
+  await createDialog.getByLabel("Password", { exact: true }).fill("x");
+  await createDialog.getByLabel("Confirm password").fill("x");
+  await createDialog.getByRole("button", { name: "Create user" }).click();
+  const userRow = page.getByRole("row").filter({ hasText: username });
+  await expect(userRow).toBeVisible();
+  await expect(userRow.getByRole("cell").nth(0)).not.toBeEmpty();
+  await expect(userRow.getByRole("cell").nth(2)).toHaveText("No");
+  await userRow.getByRole("button", { name: `Edit user ${username}` }).click();
+  const editDialog = page.getByRole("dialog", { name: `Edit user ${username}` });
+  await expect(editDialog.getByLabel("Username")).toHaveValue(username);
+  await editDialog.getByLabel("Username").fill(`${username}-edited`);
+  await editDialog.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("row").filter({ hasText: `${username}-edited` })).toBeVisible();
 });
 
 test("deleting a user from User management removes all of their database records", async ({
@@ -40,10 +53,13 @@ test("deleting a user from User management removes all of their database records
 
   try {
     await page.goto("/admin/users");
-    await page.getByLabel("Username").first().fill(username);
-    await page.getByLabel("Password", { exact: true }).fill(password);
     await page.getByRole("button", { name: "Create user" }).click();
-    await expect(page.locator(`.managed-users input[value="${username}"]`)).toBeVisible();
+    const createDialog = page.getByRole("dialog", { name: "Create user" });
+    await createDialog.getByLabel("Username").fill(username);
+    await createDialog.getByLabel("Password", { exact: true }).fill(password);
+    await createDialog.getByLabel("Confirm password").fill(password);
+    await createDialog.getByRole("button", { name: "Create user" }).click();
+    await expect(page.getByRole("row").filter({ hasText: username })).toBeVisible();
 
     const usersResponse = await page.request.get("/users");
     expect(usersResponse.ok()).toBe(true);
@@ -114,10 +130,8 @@ test("deleting a user from User management removes all of their database records
     };
     expect(countBody.rows[0]).toEqual({ users: 1, sessions: 1, projects: 2, sections: 1, tasks: 3 });
 
-    const managedUser = page
-      .locator(".managed-user")
-      .filter({ has: page.locator(`input[value="${username}"]`) });
-    await managedUser.getByRole("button", { name: "Delete" }).click();
+    const managedUser = page.getByRole("row").filter({ hasText: username });
+    await managedUser.getByRole("button", { name: `Delete user ${username}` }).click();
     await expect(managedUser).toHaveCount(0);
 
     const remainingResponse = await page.request.post("/tools-api/query", {
