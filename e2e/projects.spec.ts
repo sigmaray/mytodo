@@ -153,6 +153,15 @@ test("downloads Advanced Markdown and JSON ZIP exports for Inbox, project, and a
   await page.goto("/");
   await page.getByRole("button", { name: "Export", exact: true }).click();
   for (const [label, filename] of [
+    ["Download markdown", "Inbox.md"],
+    ["Download advanced markdown", "Inbox-advanced.md"],
+    ["Download JSON", "Inbox.json"],
+  ]) {
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: label }).click();
+    expect((await downloadPromise).suggestedFilename()).toBe(filename);
+  }
+  for (const [label, filename] of [
     ["JSON with attachments (ZIP)", "Inbox-json.zip"],
     ["Advanced markdown with attachments (ZIP)", "Inbox-advanced.zip"],
   ]) {
@@ -166,6 +175,15 @@ test("downloads Advanced Markdown and JSON ZIP exports for Inbox, project, and a
 
   await page.goto(`/?project=${encodeURIComponent(project.id)}`);
   await page.getByRole("button", { name: "Export", exact: true }).click();
+  for (const [label, filename] of [
+    ["Download markdown", `ZIP-export-${suffix}.md`],
+    ["Download advanced markdown", `ZIP-export-${suffix}-advanced.md`],
+    ["Download JSON", `ZIP-export-${suffix}.json`],
+  ]) {
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: label }).click();
+    expect((await downloadPromise).suggestedFilename()).toBe(filename);
+  }
   for (const [label, filename] of [
     ["JSON with attachments (ZIP)", `ZIP-export-${suffix}-json.zip`],
     ["Advanced markdown with attachments (ZIP)", `ZIP-export-${suffix}-advanced.zip`],

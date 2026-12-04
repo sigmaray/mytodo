@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { readFile } from "node:fs/promises";
 import { createApp } from "./app";
 import { cleanupTestResources, createTestAgent } from "./appTestUtils";
 
@@ -38,8 +39,47 @@ describe("API documentation", () => {
       "multipart/form-data",
     );
     expect(specification.body.components.securitySchemes.sessionCookie.in).toBe("cookie");
+    expect(specification.body.components.securitySchemes.sessionCookie.name).toBe("todoist_session");
+    expect(
+      specification.body.paths["/tasks"].get.responses["200"].content["application/json"].schema.properties
+        .tasks.items,
+    ).toBeDefined();
+    expect(
+      specification.body.paths["/tasks"].get.responses["200"].content["application/json"].schema.properties
+        .tree.items.$ref,
+    ).toBe("#/components/schemas/TaskNode");
+    expect(specification.body.components.schemas.TaskNode.properties.children.items.$ref).toBe(
+      "#/components/schemas/TaskNode",
+    );
+    expect(
+      specification.body.paths["/tasks/{id}"].patch.responses["200"].content["application/json"].schema
+        .properties.task.properties.dueDate,
+    ).toBeDefined();
+    expect(
+      specification.body.paths["/tasks/{id}"].patch.responses["400"].content["application/json"].schema
+        .properties.error.type,
+    ).toBe("string");
+    expect(
+      specification.body.paths["/auth/login"].post.responses["200"].content["application/json"].schema
+        .properties.authenticated.enum,
+    ).toEqual([true]);
+    expect(specification.body.paths["/auth/login"].post.responses["200"].headers["Set-Cookie"]).toBeDefined();
+    expect(
+      specification.body.paths["/tasks"].get.responses["401"].content["application/json"].schema,
+    ).toMatchObject({
+      properties: { error: { type: "string" } },
+    });
+    expect(specification.body.paths["/tasks"].get.responses["503"]).toBeDefined();
     expect(documentation.text).toContain("SwaggerUIBundle");
     expect(documentation.text).toContain("/openapi.json");
+  });
+
+  it("keeps the checked-in OpenAPI artifact synchronized with the live document", async () => {
+    const app = createApp(undefined, { mode: "development" });
+    const response = await app.request("/openapi.json");
+    const artifact = JSON.parse(await readFile(new URL("../openapi.json", import.meta.url), "utf8"));
+
+    expect(await response.json()).toEqual(artifact);
   });
 
   it("documents every registered API route except documentation pages", async () => {

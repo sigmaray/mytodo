@@ -9,6 +9,7 @@ import {
   allAdvancedMarkdownDocument,
   allMarkdownDocument,
   currentAdvancedMarkdown,
+  currentMarkdown,
   downloadBlob,
   filterTaskTree,
 } from "./taskAppUtils";
@@ -275,6 +276,13 @@ export const createTaskAppExportModel = ({
     },
   };
   const scopeJson = JSON.stringify(scopedExportData, null, 2);
+  const scopeMarkdown = currentMarkdown(
+    taskTargetLabel,
+    allTasks.filter((task) => task.parentId === null && task.projectId === null && task.sectionId === null),
+    allSections,
+    allTasks,
+    targetProjectId,
+  );
 
   return {
     allMarkdown,
@@ -283,6 +291,21 @@ export const createTaskAppExportModel = ({
     advancedMarkdown,
     allAdvancedMarkdown,
     scopeJson,
+    exportScopeMarkdown: () =>
+      downloadBlob(
+        new Blob([scopeMarkdown], { type: "text/markdown;charset=utf-8" }),
+        `${safeZipBaseName(targetProjectId === null ? "Inbox" : taskTargetLabel)}.md`,
+      ),
+    exportScopeAdvancedMarkdown: () =>
+      downloadBlob(
+        new Blob([advancedMarkdown], { type: "text/markdown;charset=utf-8" }),
+        `${safeZipBaseName(targetProjectId === null ? "Inbox" : taskTargetLabel)}-advanced.md`,
+      ),
+    exportScopeJson: () =>
+      downloadBlob(
+        new Blob([scopeJson], { type: "application/json;charset=utf-8" }),
+        `${safeZipBaseName(targetProjectId === null ? "Inbox" : taskTargetLabel)}.json`,
+      ),
     exportAdvancedMarkdownZip: async () => {
       const blob = await createAttachmentZipBlob(
         "export-advanced.md",

@@ -209,6 +209,27 @@ describe("TaskApp", () => {
     expect(screen.queryByRole("dialog", { name: "Export options" })).not.toBeInTheDocument();
   });
 
+  it("downloads the three scoped document formats and shows download icons on ZIP actions", async () => {
+    vi.stubGlobal("URL", { createObjectURL: vi.fn(() => "blob:export"), revokeObjectURL: vi.fn() });
+    const clickLink = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    renderApp(baseApi([task({ id: "download-task", title: "Download task" })]));
+
+    await screen.findByText("Download task");
+    await userEvent.click(screen.getByRole("button", { name: /^Export$/ }));
+    const dialog = await screen.findByRole("dialog", { name: "Export options" });
+    for (const label of ["Download markdown", "Download advanced markdown", "Download JSON"]) {
+      const button = within(dialog).getByRole("button", { name: label });
+      expect(button.querySelector("svg.lucide-download")).toBeInTheDocument();
+      await userEvent.click(button);
+    }
+    for (const label of ["Advanced markdown with attachments (ZIP)", "JSON with attachments (ZIP)"]) {
+      expect(
+        within(dialog).getByRole("button", { name: label }).querySelector("svg.lucide-download"),
+      ).toBeInTheDocument();
+    }
+    expect(clickLink).toHaveBeenCalledTimes(3);
+  });
+
   it("previews JSON scoped to the currently open project with its complete task data", async () => {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });

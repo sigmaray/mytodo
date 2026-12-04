@@ -2,9 +2,9 @@ import type { useFloating } from "@floating-ui/react";
 import { FloatingFocusManager, FloatingOverlay } from "@floating-ui/react";
 import type { Project, ProjectId, Section, TaskNode } from "@todoist-clone/domain";
 import clsx from "clsx";
-import { ClipboardCopy, Eye, X } from "lucide-react";
+import { ClipboardCopy, Download, Eye, X } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
-import type { ZipExportKind } from "../pages/ExportPage";
+import type { ExportKind, ZipExportKind } from "../pages/ExportPage";
 import { copyText, createPlacementOptions } from "../taskAppUtils";
 import { PlacementPicker } from "./PlacementPicker";
 
@@ -51,6 +51,7 @@ export type TaskAppMarkdownModal = {
  * @property {string} copyStatus - Status of the copy operation.
  * @property setCopyStatus - Updates the copy status.
  * @property onZipExport - Creates a ZIP archive for the current scope.
+ * @property onDownload - Downloads one export format for the current scope.
  * @property zipExportPending - Whether a ZIP archive is being prepared.
  */
 type TaskAppOverlaysProps = {
@@ -100,6 +101,8 @@ type TaskAppOverlaysProps = {
 
   onZipExport: (kind: ZipExportKind) => void;
 
+  onDownload: (kind: ExportKind) => void;
+
   zipExportPending: boolean;
 };
 
@@ -132,6 +135,7 @@ export const TaskAppOverlays = ({
   copyStatus,
   setCopyStatus,
   onZipExport,
+  onDownload,
   zipExportPending,
 }: TaskAppOverlaysProps) => (
   <>
@@ -298,6 +302,10 @@ export const TaskAppOverlays = ({
                 </p>
               </div>
               <div className="export-format-actions">
+                <button type="button" onClick={() => onDownload("markdown")}>
+                  <Download size={16} aria-hidden="true" />
+                  Download markdown
+                </button>
                 <button
                   type="button"
                   onClick={() =>
@@ -333,6 +341,10 @@ export const TaskAppOverlays = ({
                 <p>Includes descriptions, due dates, labels, and comments.</p>
               </div>
               <div className="export-format-actions">
+                <button type="button" onClick={() => onDownload("advancedMarkdown")}>
+                  <Download size={16} aria-hidden="true" />
+                  Download advanced markdown
+                </button>
                 <button
                   type="button"
                   onClick={() =>
@@ -361,6 +373,7 @@ export const TaskAppOverlays = ({
                   disabled={zipExportPending}
                   onClick={() => onZipExport("advancedMarkdown")}
                 >
+                  <Download size={16} aria-hidden="true" />
                   Advanced markdown with attachments (ZIP)
                 </button>
               </div>
@@ -373,6 +386,10 @@ export const TaskAppOverlays = ({
                 </p>
               </div>
               <div className="export-format-actions">
+                <button type="button" onClick={() => onDownload("json")}>
+                  <Download size={16} aria-hidden="true" />
+                  Download JSON
+                </button>
                 <button
                   type="button"
                   onClick={() =>
@@ -397,6 +414,7 @@ export const TaskAppOverlays = ({
                   Copy JSON
                 </button>
                 <button type="button" disabled={zipExportPending} onClick={() => onZipExport("json")}>
+                  <Download size={16} aria-hidden="true" />
                   JSON with attachments (ZIP)
                 </button>
               </div>

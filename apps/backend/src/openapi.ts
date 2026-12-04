@@ -29,11 +29,149 @@ import {
 } from "./playwrightRoutes";
 import { querySchema, recordsQuerySchema, tableSchema } from "./tools";
 import type { AppHono } from "./appTypes";
+import type { Comment, Project, Section } from "@todoist-clone/domain";
+import type { PublicUser } from "./users";
 
 extendZodWithOpenApi(z);
 
 /** HTTP methods supported by the API route registry. */
 type ApiMethod = "get" | "post" | "put" | "patch" | "delete";
+
+/** Public JSON representations returned by the application API.
+ * @property {string} id - Stable entity identifier.
+ * @property {string} title - Display title for task and project records.
+ * @property {string} createdAt - Creation timestamp in ISO 8601 format.
+ * @property {string} updatedAt - Last update timestamp in ISO 8601 format.
+ */
+const timestampSchema = z.string().datetime({ offset: true });
+const attachmentSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  mimeType: z.string(),
+  size: z.number(),
+});
+const commentSchema: z.ZodType<Comment> = z.object({
+  id: z.string(),
+  body: z.string(),
+  createdAt: timestampSchema,
+  attachments: z.array(attachmentSchema).optional(),
+});
+const taskSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string(),
+  dueDate: z.string().nullable(),
+  labels: z.array(z.string()),
+  comments: z.array(commentSchema),
+  completed: z.boolean(),
+  parentId: z.string().nullable(),
+  projectId: z.string().nullable(),
+  sectionId: z.string().nullable(),
+  lexicalOrder: z.string(),
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
+});
+const taskNodeSchema = taskSchema.extend({ children: z.array(taskSchema) });
+const projectSchema: z.ZodType<Project> = z.object({
+  id: z.string(),
+  title: z.string(),
+  description: z.string(),
+  archived: z.boolean(),
+  isExpanded: z.boolean(),
+  parentId: z.string().nullable(),
+  lexicalOrder: z.string(),
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
+});
+const sectionSchema: z.ZodType<Section> = z.object({
+  id: z.string(),
+  title: z.string(),
+  projectId: z.string().nullable(),
+  lexicalOrder: z.string(),
+  createdAt: timestampSchema,
+  updatedAt: timestampSchema,
+});
+const publicUserSchema: z.ZodType<PublicUser> = z.object({
+  id: z.string(),
+  username: z.string(),
+  isAdmin: z.boolean(),
+});
+const errorSchema = z.object({ error: z.string() });
+const featureFlagsSchema = z.object({
+  attachmentsEnabled: z.boolean(),
+  projectArchivingEnabled: z.boolean(),
+});
+const successResponses: Record<string, z.ZodTypeAny> = {
+  "GET /auth/status": z.object({
+    accessMode: z.literal("password"),
+    authenticated: z.boolean(),
+    attachmentsEnabled: z.boolean(),
+    projectArchivingEnabled: z.boolean(),
+    user: publicUserSchema.nullable(),
+  }),
+  "POST /auth/login": z.object({ authenticated: z.literal(true) }),
+  "POST /auth/logout": z.object({ authenticated: z.literal(false) }),
+  "GET /features": featureFlagsSchema,
+  "GET /settings": z.object({
+    settings: z.object({
+      confirmDelete: z.boolean(),
+      accessMode: z.literal("password"),
+      username: z.string(),
+    }),
+    currentUser: publicUserSchema,
+  }),
+  "PUT /settings": z.object({
+    settings: z.object({
+      confirmDelete: z.boolean(),
+      accessMode: z.literal("password"),
+      username: z.string(),
+    }),
+  }),
+  "PATCH /auth/account": z.object({ user: publicUserSchema }),
+  "GET /users": z.object({ users: z.array(publicUserSchema) }),
+  "POST /users": z.object({ user: publicUserSchema }),
+  "PATCH /users/{id}": z.object({ user: publicUserSchema }),
+  "DELETE /users/{id}": z.object({ deleted: z.boolean() }),
+  "GET /inbox/description": z.object({ description: z.string() }),
+  "PUT /inbox/description": z.object({ description: z.string() }),
+  "GET /tasks": z.object({ tasks: z.array(taskSchema), tree: z.array(taskNodeSchema) }),
+  "POST /tasks": z.object({ task: taskSchema }),
+  "PATCH /tasks/{id}": z.object({ task: taskSchema }),
+  "DELETE /tasks/{id}": z.object({ deleted: z.boolean() }),
+  "PUT /tasks/{id}/move": z.object({ task: taskSchema }),
+  "POST /tasks/{id}/comments": z.object({ comment: commentSchema }),
+  "GET /projects": z.object({ projects: z.array(projectSchema) }),
+  "POST /projects": z.object({ project: projectSchema }),
+  "PATCH /projects/{id}": z.object({ project: projectSchema }),
+  "PATCH /projects/{id}/parent": z.object({ project: projectSchema }),
+  "PATCH /projects/{id}/order": z.object({ project: projectSchema }),
+  "POST /projects/{id}/duplicate": z.object({ project: projectSchema }),
+  "PATCH /projects/{id}/archive": z.object({ project: projectSchema }),
+  "DELETE /projects/{id}": z.object({ deleted: z.boolean() }),
+  "GET /sections": z.object({ sections: z.array(sectionSchema) }),
+  "POST /sections": z.object({ section: sectionSchema }),
+  "PATCH /sections/{id}": z.object({ section: sectionSchema }),
+  "PATCH /sections/{id}/order": z.object({ section: sectionSchema }),
+  "DELETE /sections/{id}": z.object({ deleted: z.boolean() }),
+  "GET /attachments/{id}": z.string(),
+  "GET /tools-api/tables": z.object({ tables: z.array(z.string()) }),
+  "GET /tools-api/records/{table}": z.object({ rows: z.array(z.record(z.unknown())), count: z.number() }),
+  "POST /tools-api/clear-table": z.object({ cleared: z.number() }),
+  "POST /tools-api/clear-all": z.object({ cleared: z.number() }),
+  "POST /tools-api/drop-all": z.object({ dropped: z.literal(true) }),
+  "POST /tools-api/migrate": z.object({ migrated: z.literal(true) }),
+  "POST /tools-api/seed": z.object({ seeded: z.number() }),
+  "POST /tools-api/query": z.object({ rows: z.array(z.record(z.unknown())), count: z.number() }),
+  "POST /api/playwright/reset": z.object({ reset: z.literal(true) }),
+  "DELETE /api/playwright/tables/{table}": z.object({ table: z.string(), deleted: z.number() }),
+  "POST /api/playwright/entities/{entity}": z.union([
+    z.object({ task: taskSchema }),
+    z.object({ project: projectSchema }),
+    z.object({ section: sectionSchema }),
+    z.object({ comment: commentSchema }),
+    z.object({ comment: commentSchema, attachment: attachmentSchema }),
+  ]),
+};
 
 /** Registers an API operation using the same Zod schema used by its handler.
  * @param method HTTP method for the operation.
@@ -76,6 +214,8 @@ const registerOperation = (
           },
         }),
   };
+  const operationKey = `${method.toUpperCase()} ${path}`;
+  const successSchema = successResponses[operationKey];
   registry.registerPath({
     method,
     path,
@@ -84,7 +224,40 @@ const registerOperation = (
     ...(authenticated ? { security: [{ sessionCookie: [] }] } : {}),
     ...(Object.keys(request).length === 0 ? {} : { request }),
     responses: Object.fromEntries(
-      statuses.map((status) => [status, { description: responseDescription(status) }]),
+      [...new Set([...statuses, ...(authenticated ? [401, 503] : [])])].map((status) => {
+        const schema =
+          status >= 200 && status < 300 ? successSchema : status >= 400 ? errorSchema : undefined;
+        return [
+          status,
+          {
+            description: responseDescription(status),
+            ...((operationKey === "POST /auth/login" && status === 200) ||
+            (operationKey === "POST /auth/logout" && status === 200)
+              ? {
+                  headers: {
+                    "Set-Cookie": {
+                      description:
+                        "Sets or clears the todoist_session cookie. It is HttpOnly, SameSite=Lax, scoped to /, and Secure in production; login sets the session lifetime.",
+                      schema: { type: "string" },
+                    },
+                  },
+                }
+              : {}),
+            ...(schema === undefined
+              ? {}
+              : {
+                  content: {
+                    [operationKey === "GET /attachments/{id}"
+                      ? "application/octet-stream"
+                      : "application/json"]:
+                      operationKey === "GET /attachments/{id}"
+                        ? { schema: { type: "string", format: "binary" } }
+                        : { schema },
+                  },
+                }),
+          },
+        ];
+      }),
     ),
   });
 };
@@ -112,7 +285,7 @@ const registry = new OpenAPIRegistry();
 registry.registerComponent("securitySchemes", "sessionCookie", {
   type: "apiKey",
   in: "cookie",
-  name: "mytodo_session",
+  name: "todoist_session",
   description: "Created by POST /auth/login.",
 });
 
@@ -389,15 +562,44 @@ registerOperation(
 /** Creates the OpenAPI document from registered Zod contracts and route metadata.
  * @returns Generated OpenAPI 3.0 document.
  */
-const generateOpenApiDocument = () =>
-  new OpenApiGeneratorV3(registry.definitions).generateDocument({
+const generateOpenApiDocument = () => {
+  const document = new OpenApiGeneratorV3(registry.definitions).generateDocument({
     openapi: "3.0.3",
     info: {
       title: "MyTodo API",
       version: "1.0.0",
-      description: "HTTP API for tasks, projects, users, and settings.",
+      description:
+        "HTTP API for tasks, projects, users, and settings. Session authentication uses the HttpOnly todoist_session cookie. Attachments and project archiving are deployment-configured features; inspect GET /features before using them. Routes under /tools-api are development utilities, and /api/playwright routes are test-only helpers.",
     },
-  });
+  }) as unknown as Record<string, unknown>;
+  /** The generator cannot expand Zod lazy schemas, so define the recursive task node as an OpenAPI component. */
+  const paths = document.paths as Record<string, unknown>;
+  const taskPath = paths["/tasks"] as Record<string, unknown>;
+  const getTasks = taskPath.get as Record<string, unknown>;
+  const responses = getTasks.responses as Record<string, unknown>;
+  const response = responses["200"] as Record<string, unknown>;
+  const content = response.content as Record<string, unknown>;
+  const json = content["application/json"] as Record<string, unknown>;
+  const responseSchema = json.schema as Record<string, unknown>;
+  const properties = responseSchema.properties as Record<string, unknown>;
+  const tasks = properties.tasks as Record<string, unknown>;
+  const task = tasks.items as Record<string, unknown>;
+  const tree = properties.tree as Record<string, unknown>;
+  const recursiveReference = { $ref: "#/components/schemas/TaskNode" };
+  const taskProperties = task.properties as Record<string, unknown>;
+  const components = document.components as Record<string, unknown>;
+  const schemas = components.schemas as Record<string, unknown>;
+
+  schemas.TaskNode = {
+    ...task,
+    properties: {
+      ...taskProperties,
+      children: { type: "array", items: recursiveReference },
+    },
+  };
+  tree.items = recursiveReference;
+  return document;
+};
 
 /** Registers OpenAPI JSON and the interactive Swagger UI.
  * @param app Hono application receiving documentation routes.

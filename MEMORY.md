@@ -1,5 +1,17 @@
 # Project Memory
 
+## 2026-12-04 — Prepare the API contract for a Go backend port
+
+- Added response schemas for the user-facing API, shared error bodies, authentication middleware responses, and session-cookie response headers. Added an OpenAPI export command, checked-in `apps/backend/openapi.json`, and an artifact synchronization test.
+- Added an opt-in PostgreSQL repository integration test using `POSTGRES_TEST_DATABASE_URL`; it migrates the supplied dedicated database, checks user-scoped task persistence, and cleans up its account.
+- Verification passed: `pnpm test` (149 tests, plus one opt-in PostgreSQL test skipped in the normal run), the PostgreSQL repository integration test against a disposable PostgreSQL 17 container, all 50 Playwright tests, `pnpm build` (largest JS chunk 427 KiB), `pnpm format:check`, `pnpm lint`, and `git diff --check`. The temporary database container was stopped.
+
+## 2026-12-04 — Add API contract E2E coverage
+
+- Added four Playwright API contract scenarios for auth/session cookies, task/project/section payloads and ordering, admin permissions and tenant isolation, and private attachment lifecycle. They use normal application endpoints, not the Playwright data helper API.
+- The auth scenario caught that the server cookie is `todoist_session` while the OpenAPI contract said `mytodo_session`; corrected the OpenAPI security scheme and documented responses, and added a regression assertion.
+- Verification passed: all 54 Playwright E2E tests, `pnpm test` (149 tests, plus one opt-in PostgreSQL test skipped), `pnpm build` (largest JS chunk 427 KiB), `pnpm format:check`, `pnpm lint`, and `git diff --check`. The disposable PostgreSQL container was stopped.
+
 ## 2026-11-29 — Уточнить Escape и кнопки подзадач в диалоге задачи
 
 - Escape в редакторе названия подзадачи отменяет черновик и останавливает всплытие; диалог закрывает следующее нажатие. Закрытие диалога очищает локальный черновик.
@@ -1655,3 +1667,9 @@ Verification:
 ## 2026-11-29 — Remove user-management top margin
 - Removed the `.user-management` top margin and its now-empty CSS rule.
 - Checks passed: format, lint, and diff whitespace check.
+
+## 2026-12-01 — Add scoped single-file export downloads
+- Added `Download markdown`, `Download advanced markdown`, and `Download JSON` actions to the Inbox/project export dialog, with scope-specific filenames. Added Download icons to those actions and both ZIP attachment actions.
+- Added frontend coverage for the three downloads and icon presence, plus E2E filename checks for Inbox and projects.
+- Checks passed: `pnpm format:check`, `pnpm lint`, full `pnpm test` (148 tests), `pnpm build` (largest JS chunk 427 KiB), and `git diff --check`.
+- Targeted E2E could not start because a configured webServer process exited before Playwright began; see Playwright webServer output.
