@@ -12,6 +12,9 @@ import { registerPlaywrightRoutes } from "./playwrightRoutes";
 import type { TaskRepository } from "./repository";
 import { createMemoryTaskRepository } from "./repository";
 import { registerTaskRoutes } from "./taskRoutes";
+import { deleteTaskAndAttachments } from "./taskDeletion";
+import { registerProjectRoutes } from "./projectRoutes";
+import { registerSectionRoutes } from "./sectionRoutes";
 import { createToolsRouter } from "./tools";
 import type { UserRepository } from "./users";
 import { createMemoryUserRepository } from "./users";
@@ -164,36 +167,17 @@ export const createApp = (
     app.route("/tools-api", createToolsRouter(options.databaseUrl, options.mode ?? "development"));
   }
 
-  registerTaskRoutes(
-    app,
-    repositoryFor,
-    parseJson,
-    projectArchivingEnabled,
-    attachmentStorageAvailable,
-    attachmentStorage.removeMany,
-  );
+  registerTaskRoutes(app, repositoryFor, parseJson, attachmentStorageAvailable, attachmentStorage.removeMany);
+  registerProjectRoutes(app, repositoryFor, parseJson, projectArchivingEnabled);
+  registerSectionRoutes(app, repositoryFor, parseJson);
 
   app.delete("/tasks/:id", async (context) => {
-    const taskRepository = repositoryFor(context.get("userId"));
-    const allTasks = await taskRepository.list();
-    /** Collects a task and all of its descendants from the current task list.
-     * @param id ID of the task whose subtree should be collected.
-     * @returns IDs for the task and every nested descendant.
-     */
-    const collect = (id: string): Array<string> => [
-      id,
-      ...allTasks.filter((task) => task.parentId === id).flatMap((task) => collect(task.id)),
-    ];
-    /** The repository deletes the task and descendants; collect their attachments beforehand. */
-    const descendantIds = new Set(collect(context.req.param("id")));
-    const removedAttachmentIds = allTasks
-      .filter((task) => descendantIds.has(task.id))
-      .flatMap((task) =>
-        task.comments.flatMap((comment) => comment.attachments?.map((attachment) => attachment.id) ?? []),
-      );
-    /** Delete files only after the records are removed successfully so valid attachments remain available on failure. */
-    const deleted = await taskRepository.delete(context.req.param("id"));
-    if (deleted && attachmentStorageAvailable) await attachmentStorage.removeMany(removedAttachmentIds);
+    const deleted = await deleteTaskAndAttachments(
+      repositoryFor(context.get("userId")),
+      context.req.param("id"),
+      attachmentStorageAvailable,
+      attachmentStorage.removeMany,
+    );
 
     return deleted ? context.json({ deleted: true }) : context.json({ error: "Task not found" }, 404);
   });

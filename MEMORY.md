@@ -1679,3 +1679,10 @@ Verification:
 - Added frontend coverage for the three downloads and icon presence, plus E2E filename checks for Inbox and projects.
 - Checks passed: `pnpm format:check`, `pnpm lint`, full `pnpm test` (148 tests), `pnpm build` (largest JS chunk 427 KiB), and `git diff --check`.
 - Targeted E2E could not start because a configured webServer process exited before Playwright began; see Playwright webServer output.
+
+
+## 2026-12-05 — Разделить frontend и backend модули по ответственности
+
+- Выделены Markdown export, browser download helpers, tools API client и календарные контролы; редактор описания scope перенесён в отдельный компонент с локальным UI состоянием. Backend project/section/task routes разделены, общие validation schemas вынесены в `resourceSchemas.ts`, удаление task subtree и attachments вынесено из композиции приложения в `taskDeletion.ts`.
+- Продолжен аудит структуры: просмотрены роуты, frontend orchestration hooks, repositories, attachments, тестовые и E2E границы; подтверждённых дополнительных проблем после переносов не обнаружено.
+- Проверки прошли: `pnpm lint`, `pnpm format:check`, `pnpm test` (149 passed, один PostgreSQL integration test пропущен), `pnpm build` (самый большой eager JS chunk 427 KiB), `pnpm test:e2e` (56 passed), `git diff --check`. Для E2E использована временная PostgreSQL 16; контейнер остановлен после прогона.

@@ -1,24 +1,24 @@
 import type { DragEndEvent } from "@dnd-kit/core";
 import type { QueryClient } from "@tanstack/react-query";
 import type { Task, TaskNode } from "@todoist-clone/domain";
-import { Edit3, MoveRight, Plus, Trash2 } from "lucide-react";
+import { MoveRight, Trash2 } from "lucide-react";
 import type { FormEvent, MouseEvent as ReactMouseEvent } from "react";
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import type { ApplicationApi } from "./api";
 import type { ZipExportKind } from "./pages/ExportPage";
-import { AutoGrowTextarea, buildCalendarDays, calendarMonthLabel } from "./components/TaskFormFields";
-import { renderCommentMarkdown } from "./components/CommentAttachment";
+import { ScopeDescription } from "./components/ScopeDescription";
+import { buildCalendarDays, calendarMonthLabel } from "./components/CalendarPicker";
 import { toLocalIsoDate } from "./dateUtils";
-import { inboxDescriptionQueryKey, taskQueryKey } from "./queryKeys";
+import { taskQueryKey } from "./queryKeys";
 import {
   createPlacementOptions,
-  currentMarkdown,
   filterTaskTree,
   inboxPlacement,
   parsePlacement,
   projectPlacement,
 } from "./taskAppUtils";
+import { currentMarkdown } from "./taskMarkdownExport";
 import { createTaskAppExportModel } from "./taskAppExportModel";
 import type { useTaskAppActions } from "./useTaskAppActions";
 import type { TaskAppViewModelState } from "./useTaskAppState";
@@ -108,10 +108,6 @@ export const useTaskAppViewModel = ({
     setSelectedMoveOpen,
     selectedMovePlacement,
     setSelectedMovePlacement,
-    editingScopeDescription,
-    setEditingScopeDescription,
-    scopeDescriptionDraft,
-    setScopeDescriptionDraft,
   } = state;
   const {
     confirmDeletion,
@@ -156,91 +152,15 @@ export const useTaskAppViewModel = ({
     targetProjectId === null
       ? (inboxDescription ?? "")
       : (activeProjects.find((project) => project.id === targetProjectId)?.description ?? "");
-  const startScopeDescriptionEdit = () => {
-    setScopeDescriptionDraft(currentScopeDescription);
-    setEditingScopeDescription(true);
-  };
-  const saveScopeDescription = async () => {
-    /** The Inbox description is stored in user settings; project descriptions are stored on the project record. */
-    const description = scopeDescriptionDraft.trim();
-    if (targetProjectId === null) {
-      await api.updateInboxDescription(description);
-      await queryClient.invalidateQueries({ queryKey: inboxDescriptionQueryKey });
-    } else {
-      updateProjectMutation.mutate({ id: targetProjectId, description });
-    }
-    setEditingScopeDescription(false);
-  };
-  const removeScopeDescription = async () => {
-    if (!confirmDeletion("Delete this description?")) return;
-    if (targetProjectId === null) {
-      await api.updateInboxDescription("");
-      await queryClient.invalidateQueries({ queryKey: inboxDescriptionQueryKey });
-    } else {
-      updateProjectMutation.mutate({ id: targetProjectId, description: "" });
-    }
-  };
-  const scopeDescriptionBlock = editingScopeDescription ? (
-    <section className="scope-description-editor" aria-label="Description editor">
-      <h2>Description</h2>
-      <AutoGrowTextarea
-        ariaLabel="Scope description"
-        autoFocus
-        value={scopeDescriptionDraft}
-        onChange={setScopeDescriptionDraft}
-        onKeyDown={(event) => {
-          if (targetProjectId !== null && event.key === "Enter" && event.ctrlKey) {
-            event.preventDefault();
-            void saveScopeDescription();
-            return;
-          }
-          if (event.key === "Escape") {
-            event.preventDefault();
-            setEditingScopeDescription(false);
-          }
-        }}
-      />
-      {targetProjectId !== null ? <small>Press Ctrl+Enter to save.</small> : null}
-      <div>
-        <button type="button" className="btn-primary" onClick={() => void saveScopeDescription()}>
-          Save
-        </button>
-        <button type="button" onClick={() => setEditingScopeDescription(false)}>
-          Cancel
-        </button>
-      </div>
-    </section>
-  ) : currentScopeDescription ? (
-    <section className="scope-description" aria-labelledby="scope-description-title">
-      <div>
-        <h2 id="scope-description-title">Description</h2>
-        <div>
-          <button type="button" aria-label="Edit description" onClick={startScopeDescriptionEdit}>
-            <Edit3 size={14} aria-hidden="true" />
-            Edit
-          </button>
-          <button
-            type="button"
-            aria-label="Delete description"
-            className="danger"
-            onClick={() => void removeScopeDescription()}
-          >
-            <Trash2 size={14} aria-hidden="true" />
-            Delete
-          </button>
-        </div>
-      </div>
-      {targetProjectId === null ? (
-        <p>{currentScopeDescription}</p>
-      ) : (
-        <div className="comment-markdown">{renderCommentMarkdown(currentScopeDescription)}</div>
-      )}
-    </section>
-  ) : (
-    <button type="button" className="add-description-trigger" onClick={startScopeDescriptionEdit}>
-      <Plus size={15} aria-hidden="true" />
-      Add description
-    </button>
+  const scopeDescriptionBlock = (
+    <ScopeDescription
+      api={api}
+      projectId={targetProjectId}
+      description={currentScopeDescription}
+      queryClient={queryClient}
+      onUpdateProject={(id, description) => updateProjectMutation.mutate({ id, description })}
+      confirmDeletion={confirmDeletion}
+    />
   );
 
   const taskActions = {

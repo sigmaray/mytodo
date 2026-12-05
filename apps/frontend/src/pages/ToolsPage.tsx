@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, Code2, Database } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import type { ToolsApi } from "../api";
+import type { ToolsApi } from "../toolsApi";
 import { useQuickAddShortcut } from "../hooks/useQuickAddShortcut";
 import { tablesQueryKey } from "../queryKeys";
 

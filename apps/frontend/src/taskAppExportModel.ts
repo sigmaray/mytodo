@@ -5,14 +5,14 @@ import {
   encodeAttachmentMarkdownPath,
   safeZipBaseName,
 } from "./attachmentZipExport";
+import { filterTaskTree } from "./taskAppUtils";
+import { downloadBlob } from "./browserDownloads";
 import {
   allAdvancedMarkdownDocument,
   allMarkdownDocument,
   currentAdvancedMarkdown,
   currentMarkdown,
-  downloadBlob,
-  filterTaskTree,
-} from "./taskAppUtils";
+} from "./taskMarkdownExport";
 
 /**
  * Current workspace data required to prepare export options.

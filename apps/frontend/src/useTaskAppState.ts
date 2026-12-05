@@ -5,7 +5,6 @@ import {
   useDragState,
   useExportsState,
   useProjectsState,
-  useScopeDescriptionState,
   useSectionsState,
   useSelectionState,
   useSubtasksState,
@@ -49,7 +48,6 @@ export const useTaskAppState = () => {
   const exports = useExportsState();
   const selection = useSelectionState();
   const details = useDetailsState();
-  const scopeDescription = useScopeDescriptionState();
 
   return {
     screen: mergeStateGroups(
@@ -63,7 +61,6 @@ export const useTaskAppState = () => {
       exports,
       selection,
       details,
-      scopeDescription,
     ),
     actions: mergeStateGroups(
       calendar,
@@ -78,17 +75,7 @@ export const useTaskAppState = () => {
     ),
     mutations: mergeStateGroups(sections, subtasks, drag, taskEditing, selection),
     dragActions: mergeStateGroups(calendar, sections, drag, selection),
-    viewModel: mergeStateGroups(
-      calendar,
-      addTask,
-      subtasks,
-      drag,
-      projects,
-      taskEditing,
-      selection,
-      details,
-      scopeDescription,
-    ),
+    viewModel: mergeStateGroups(calendar, addTask, subtasks, drag, projects, taskEditing, selection, details),
     pageModel: mergeStateGroups(calendar, sections, drag, projects, exports),
   };
 };

@@ -5,7 +5,8 @@ import clsx from "clsx";
 import { ClipboardCopy, Download, Eye, X } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import type { ExportKind, ZipExportKind } from "../pages/ExportPage";
-import { copyText, createPlacementOptions } from "../taskAppUtils";
+import { copyText } from "../browserDownloads";
+import { createPlacementOptions } from "../taskAppUtils";
 import { PlacementPicker } from "./PlacementPicker";
 
 /**

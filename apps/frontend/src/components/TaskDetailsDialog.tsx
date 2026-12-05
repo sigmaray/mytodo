@@ -7,7 +7,8 @@ import type { ApplicationApi } from "../api";
 import { taskQueryKey } from "../queryKeys";
 import { TaskCommentsPanel } from "./TaskCommentsPanel";
 import { TaskDetailsSidebar } from "./TaskDetailsSidebar";
-import { AutoFocusTextInput, AutoGrowTextarea, DatePickerPanel } from "./TaskFormFields";
+import { AutoFocusTextInput, AutoGrowTextarea } from "./TaskFormFields";
+import { DatePickerPanel } from "./CalendarPicker";
 
 /**
  * Editable task fields matching the update API contract.

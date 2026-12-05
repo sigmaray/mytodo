@@ -1,6 +1,7 @@
 import { Plus, X } from "lucide-react";
 import type { Dispatch, FormEvent, SetStateAction } from "react";
-import { AutoGrowTextarea, DatePickerPanel, LabelPicker } from "./TaskFormFields";
+import { AutoGrowTextarea, LabelPicker } from "./TaskFormFields";
+import { DatePickerPanel } from "./CalendarPicker";
 
 /**
  * Values and setters for fields managed by the new task form.

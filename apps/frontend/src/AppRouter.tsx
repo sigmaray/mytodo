@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { lazy, Suspense, useMemo } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { createTaskApi, createToolsApi } from "./api";
+import { createTaskApi } from "./api";
+import { createToolsApi } from "./toolsApi";
 import { AppSidebar } from "./components/AppSidebar";
 import { authStatusQueryKey } from "./queryKeys";
 

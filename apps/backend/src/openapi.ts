@@ -20,7 +20,7 @@ import {
   patchSectionSchema,
   patchTaskSchema,
   reorderProjectSchema,
-} from "./taskRoutes";
+} from "./resourceSchemas";
 import {
   playwrightAttachmentFormSchema,
   playwrightCommentSchema,

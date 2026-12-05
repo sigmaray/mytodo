@@ -8,8 +8,9 @@ import type { AttachmentsPageProps } from "./pages/AttachmentsPage";
 import type { DatesPageProps } from "./pages/DatesPage";
 import type { ExportKind, ExportPageProps } from "./pages/ExportPage";
 import type { LabelsPageProps } from "./pages/LabelsPage";
-import { copyText, downloadBlob, findTaskNode } from "./taskAppUtils";
-import { shiftCalendarMonth } from "./components/TaskFormFields";
+import { copyText, downloadBlob } from "./browserDownloads";
+import { findTaskNode } from "./taskAppUtils";
+import { shiftCalendarMonth } from "./components/CalendarPicker";
 import { toLocalIsoDate } from "./dateUtils";
 
 /**

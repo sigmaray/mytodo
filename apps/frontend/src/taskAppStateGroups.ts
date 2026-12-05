@@ -314,19 +314,3 @@ export const useDetailsState = () => {
     setEditingCommentBody,
   };
 };
-
-/**
- * Stores editing state for the current list or project description.
- *
- * @returns State and setters for description editing.
- */
-export const useScopeDescriptionState = () => {
-  const [editingScopeDescription, setEditingScopeDescription] = useState(false);
-  const [scopeDescriptionDraft, setScopeDescriptionDraft] = useState("");
-  return {
-    editingScopeDescription,
-    scopeDescriptionDraft,
-    setEditingScopeDescription,
-    setScopeDescriptionDraft,
-  };
-};

@@ -1,7 +1,7 @@
 import type { Task, TaskNode } from "@todoist-clone/domain";
 import type { Dispatch, SetStateAction } from "react";
 import { CalendarPanel, type CalendarPanelProps } from "../components/CalendarPanel";
-import { calendarWeekdays } from "../components/TaskFormFields";
+import { calendarWeekdays } from "../components/CalendarPicker";
 import { renderTaskNodes } from "../components/TaskTreeView";
 
 /**
