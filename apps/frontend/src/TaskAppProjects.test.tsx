@@ -547,3 +547,36 @@ describe("TaskApp", () => {
     }
   });
 });
+
+describe("TaskApp", () => {
+  it("assigns a task to a project while editing", async () => {
+    const updateTask = vi.fn(
+      async (id: string, patch: { title?: string }): Promise<Task> =>
+        task({ id, title: patch.title ?? "Plan MVP" }),
+    );
+    const moveTask = vi.fn(
+      async (
+        id: string,
+        projectId: string | null,
+        sectionId: string | null,
+        parentId: string | null,
+      ): Promise<Task> => task({ id, title: "Plan MVP", projectId, sectionId, parentId }),
+    );
+
+    renderApp({
+      ...baseApi([task({ id: "1", title: "Plan MVP" })]),
+      listProjects: async () => [project({ id: "project-1", title: "Roadmap" })],
+      updateTask,
+      moveTask,
+    });
+
+    await screen.findByText("Plan MVP");
+    await userEvent.click(screen.getByRole("button", { name: "Edit task Plan MVP" }));
+    await userEvent.click(screen.getByRole("combobox", { name: "Move Plan MVP to" }));
+    await userEvent.click(screen.getByRole("option", { name: "Roadmap" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(updateTask).toHaveBeenCalledWith("1", { title: "Plan MVP" }));
+    await waitFor(() => expect(moveTask).toHaveBeenCalledWith("1", "project-1", null, null, null, null));
+  });
+});

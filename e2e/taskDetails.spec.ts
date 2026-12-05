@@ -3,23 +3,11 @@ import { createE2eApi } from "./api";
 import { expect, test } from "./fixtures";
 import * as browserHelpers from "./taskBrowserHelpers";
 
+/** Creates an isolated task label for a test run. */
+const unique = (label: string) => `${label} ${Date.now()}-${Math.random().toString(16).slice(2, 7)}`;
+
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (dialog) => dialog.accept());
-});
-
-test("shows the sign-in password only while its checkbox is selected", async ({ page }) => {
-  await page.request.post("/auth/logout");
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
-
-  const password = page.getByRole("textbox", { name: "Password" });
-  const toggle = page.getByRole("checkbox", { name: "Show password" });
-  await expect(toggle).not.toBeChecked();
-  await expect(password).toHaveAttribute("type", "password");
-  await toggle.check();
-  await expect(password).toHaveAttribute("type", "text");
-  await toggle.uncheck();
-  await expect(password).toHaveAttribute("type", "password");
 });
 
 test("creates a task in the browser", async ({ page }, testInfo) => {
@@ -537,4 +525,173 @@ test("adds, suggests, and removes labels with the shared label picker", async ({
   await labelInput.press("Escape");
   await expect(labelInput).toHaveValue("");
   await expect(taskDialog).toBeVisible();
+});
+
+test("edits task details and copies all Markdown", async ({ context, page }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const api = createE2eApi(page.request);
+  const projectTitle = unique("Task home");
+  const project = await api.createProject(projectTitle);
+  const sectionTitle = unique("Task section");
+  await api.createSection(sectionTitle, project.id);
+  const title = unique("Detailed task");
+  await api.createTask(title, { projectId: project.id });
+  await page.goto(`/?project=${encodeURIComponent(project.id)}`);
+  await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const searchPalette = page.locator(".search-palette-backdrop");
+  await expect(searchPalette).toBeVisible();
+  expect(await searchPalette.evaluate((element) => element.parentElement === document.body)).toBe(true);
+  await expect(searchPalette).toHaveCSS("z-index", "2000");
+  await page.getByRole("textbox", { name: "Search or type a command" }).fill(title);
+  await page.locator(".search-palette .search-result").filter({ hasText: title }).click();
+  const taskDialog = page.getByRole("dialog", { name: `Task details: ${title}` });
+  await expect(taskDialog.getByRole("link", { name: projectTitle, exact: true })).toBeVisible();
+  await expect(taskDialog.locator(".task-details-breadcrumbs")).toHaveCount(0);
+  await expect(taskDialog.locator(".task-details-header-path")).toContainText(title);
+  await expect(taskDialog.locator(".task-subtasks-card")).toBeVisible();
+  await expect(taskDialog.getByRole("button", { name: "Add comment" })).toHaveClass(/btn-primary/);
+  await expect(taskDialog.getByRole("button", { name: "Add", exact: true })).toHaveClass(/btn-primary/);
+  await taskDialog.getByRole("button", { name: "Edit task title" }).click();
+  const detailTitle = page.getByLabel("Edit task title");
+  await expect(detailTitle).toHaveJSProperty("tagName", "TEXTAREA");
+  await detailTitle.fill("line one\nline two\nline three");
+  expect(
+    await detailTitle.evaluate((element) => Number.parseFloat(getComputedStyle(element).height)),
+  ).toBeGreaterThan(38);
+  await page.getByLabel("Edit task title").press("Escape");
+  await expect(taskDialog.getByRole("button", { name: "Edit task title" })).toHaveText(title);
+  await taskDialog.getByRole("button", { name: "Edit task description" }).click();
+  const detailDescription = page.getByLabel("Edit task description");
+  await expect(detailDescription).toHaveJSProperty("tagName", "TEXTAREA");
+  await detailDescription.fill("unsaved\ndescription\nwith multiple lines");
+  expect(
+    await detailDescription.evaluate((element) => Number.parseFloat(getComputedStyle(element).height)),
+  ).toBeGreaterThan(38);
+  await page.getByLabel("Edit task description").press("Escape");
+  await expect(taskDialog.getByRole("button", { name: "Edit task description" })).toHaveText(
+    "Add description",
+  );
+  await taskDialog.getByRole("button", { name: "Edit task description" }).click();
+  await page.getByLabel("Edit task description").fill("Task details saved from the dialog");
+  await page.getByRole("button", { name: "Save" }).click();
+  await taskDialog.getByRole("button", { name: /Add date/ }).click();
+  await expect(page.getByRole("dialog", { name: "Add date" })).toBeVisible();
+  const dateDialog = page.getByRole("dialog", { name: "Add date" });
+  await expect(dateDialog.getByRole("button", { name: "Today" })).toBeVisible();
+  await expect(dateDialog.getByRole("button", { name: "Tomorrow" })).toBeVisible();
+  const todayCell = dateDialog.locator('[aria-current="date"]');
+  await expect(todayCell).toBeVisible();
+  await expect
+    .poll(() => todayCell.evaluate((element) => getComputedStyle(element).backgroundColor))
+    .toBe("rgb(255, 214, 208)");
+  await dateDialog.getByRole("button", { name: "Today" }).click();
+  await expect
+    .poll(() =>
+      dateDialog.locator('[aria-pressed="true"]').evaluate((element) => getComputedStyle(element).boxShadow),
+    )
+    .toContain("rgb(200, 58, 45)");
+  await expect(dateDialog).toBeVisible();
+  await expect(page.getByLabel("New date")).toHaveValue(new Date().toLocaleDateString("en-CA"));
+  await dateDialog.getByRole("button", { name: "Save date" }).click();
+  await expect(taskDialog.locator(".task-detail-date")).toHaveText("today");
+  await taskDialog.locator(".task-detail-date").click();
+  await expect(page.getByRole("dialog", { name: "Change date" })).toBeVisible();
+  await page.getByLabel("New date").press("Escape");
+  await expect(taskDialog).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Change date" })).toHaveCount(0);
+  await taskDialog.locator(".task-detail-date").click();
+  await page.getByLabel("New date").fill("2026-11-01");
+  await page.getByRole("dialog", { name: "Change date" }).getByRole("button", { name: "Save date" }).click();
+  await taskDialog.getByRole("textbox", { name: "Labels" }).fill("work");
+  await page.keyboard.press("Enter");
+  await expect(taskDialog.getByText("work", { exact: true })).toBeVisible();
+  await taskDialog.getByRole("textbox", { name: "Labels" }).fill("review");
+  await page.keyboard.press("Enter");
+  const commentEditor = page.getByLabel("Add comment");
+  await expect(commentEditor).toHaveJSProperty("tagName", "TEXTAREA");
+  await commentEditor.fill("First\ncomment");
+  expect(
+    await commentEditor.evaluate((element) => Number.parseFloat(getComputedStyle(element).height)),
+  ).toBeGreaterThan(38);
+  await page.getByRole("button", { name: "Add comment" }).click();
+  const detailSubtaskTitle = page.getByLabel("New subtask title");
+  await expect(detailSubtaskTitle).toHaveJSProperty("tagName", "TEXTAREA");
+  await detailSubtaskTitle.fill("Nested from details");
+  await page.getByLabel("New subtask title").press("Enter");
+  const locationPicker = taskDialog.getByLabel("Project, section, or Inbox");
+  const optionLabels = await locationPicker.locator("option").allTextContents();
+  expect(optionLabels).toEqual(
+    [...optionLabels].sort(
+      (left, right) =>
+        left.localeCompare(right, undefined, { sensitivity: "base" }) || left.localeCompare(right),
+    ),
+  );
+  expect(optionLabels).toContain(`${projectTitle} / ${sectionTitle}`);
+  await locationPicker.selectOption({ label: `${projectTitle} / ${sectionTitle}` });
+  await expect(taskDialog.locator(".task-details-header-path")).toContainText(sectionTitle);
+  await expect(taskDialog.getByRole("link", { name: projectTitle, exact: true }).first()).toBeVisible();
+  const projectHref = await taskDialog
+    .getByRole("link", { name: projectTitle, exact: true })
+    .first()
+    .getAttribute("href");
+  if (projectHref === null) throw new Error("Missing project navigation link");
+  await page.goto(projectHref);
+  await expect(
+    page
+      .getByRole("region", { name: `Section ${sectionTitle}` })
+      .getByRole("link", { name: title, exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: title, exact: true }).click();
+  const reopenedDialog = page.getByRole("dialog", { name: `Task details: ${title}` });
+  await expect(reopenedDialog.getByRole("button", { name: "Edit task description" })).toHaveText(
+    "Task details saved from the dialog",
+  );
+  await expect(reopenedDialog.locator(".task-detail-date")).toHaveAttribute("title", "Due 2026-11-01");
+  await expect(reopenedDialog.locator(".label-picker-chip").nth(0)).toContainText("work");
+  await expect(reopenedDialog.locator(".label-picker-chip").nth(1)).toContainText("review");
+  await expect(reopenedDialog.locator(".task-comment .comment-markdown p")).toHaveText(["First", "comment"]);
+  await expect(
+    reopenedDialog.getByRole("button", { name: "Nested from details", exact: true }),
+  ).toBeVisible();
+  await reopenedDialog.getByRole("button", { name: "Nested from details", exact: true }).click();
+  const childDialog = page.getByRole("dialog", { name: "Task details: Nested from details" });
+  await expect(childDialog.getByRole("link", { name: title, exact: true })).toBeVisible();
+  const parentHref = await childDialog.getByRole("link", { name: title, exact: true }).getAttribute("href");
+  if (parentHref === null) throw new Error("Missing parent task link");
+  await page.goto(parentHref);
+  await expect(page.getByRole("dialog", { name: `Task details: ${title}` })).toBeVisible();
+  const comment = page.locator(".task-comment");
+  await comment.getByRole("button", { name: "Edit", exact: true }).click();
+  const editedCommentEditor = comment.locator("textarea");
+  await editedCommentEditor.fill("Edited comment");
+  await editedCommentEditor.press("Control+Enter");
+  await expect(comment).toContainText("Edited comment");
+  await expect(comment.locator("textarea")).toHaveCount(0);
+  await comment.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(comment).not.toBeVisible();
+  await page.getByRole("button", { name: "Close task details" }).click();
+
+  await page.goto("/dates");
+  const datedTasks = page.getByLabel("Dates tasks");
+  await expect(datedTasks).toContainText(title);
+  await datedTasks.getByRole("link", { name: "work", exact: true }).first().click();
+  await expect(page).toHaveURL(/\/labels\?label=work/);
+  await expect(page.getByLabel("Label: work tasks")).toContainText(title);
+  await page.getByRole("button", { name: "Inbox", exact: true }).click();
+  await expect(page).toHaveURL("/");
+  await page.goto("/labels");
+  const navigationProjectTitle = unique("Navigate project");
+  await api.createProject(navigationProjectTitle);
+  await page.goto("/dates");
+  await page.getByRole("link", { name: navigationProjectTitle, exact: true }).click();
+  await expect(page).toHaveURL(/\/?project=/);
+  await expect(page.getByRole("heading", { name: navigationProjectTitle })).toBeVisible();
+
+  await page.getByRole("link", { name: "Export", exact: true }).click();
+  await page.getByRole("button", { name: "Copy all markdown" }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(title);
+  const copiedMarkdown = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copiedMarkdown).toContain(title);
+  expect(copiedMarkdown.match(/^# /gm)).toHaveLength(1);
 });

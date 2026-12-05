@@ -1,17 +1,10 @@
-import { project, task } from "./AppTestSupport";
+import { project, task } from "./test/dataFixtures";
 import { createTaskApi } from "./api";
-import { cleanup } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(() => {
-  cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-});
-
-beforeEach(() => {
-  window.history.replaceState({}, "", "/");
-  vi.spyOn(window, "confirm").mockReturnValue(true);
 });
 
 describe("createTaskApi", () => {

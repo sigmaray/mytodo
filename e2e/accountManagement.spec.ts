@@ -157,3 +157,18 @@ test("deleting a user from User management removes all of their database records
     }
   }
 });
+
+test("shows the sign-in password only while its checkbox is selected", async ({ page }) => {
+  await page.request.post("/auth/logout");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+
+  const password = page.getByRole("textbox", { name: "Password" });
+  const toggle = page.getByRole("checkbox", { name: "Show password" });
+  await expect(toggle).not.toBeChecked();
+  await expect(password).toHaveAttribute("type", "password");
+  await toggle.check();
+  await expect(password).toHaveAttribute("type", "text");
+  await toggle.uncheck();
+  await expect(password).toHaveAttribute("type", "password");
+});

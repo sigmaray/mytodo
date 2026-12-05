@@ -1,12 +1,12 @@
 import { QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen } from "@testing-library/react";
-import type { Comment, Project, Section, Task, TaskNode } from "@todoist-clone/domain";
+import type { Comment, Section, Task, TaskNode } from "@todoist-clone/domain";
 import { BrowserRouter } from "react-router-dom";
 import { createQueryClient, TaskApp } from "./App";
 import type { ApplicationApi, TaskCommentInput } from "./api";
 
-import { task } from "./test/dataFixtures";
-export { task } from "./test/dataFixtures";
+import { project, task } from "./test/dataFixtures";
+export { project, task } from "./test/dataFixtures";
 
 /**
  * Simulates comments saved by the server, including server-generated IDs.
@@ -21,23 +21,6 @@ export const savedComments = (comments: Array<TaskCommentInput> = []): Array<Com
     createdAt: "2026-01-01T00:00:00.000Z",
     ...(comment.attachments === undefined ? {} : { attachments: comment.attachments }),
   }));
-
-/**
- * Creates a project fixture with fields shared by frontend tests.
- *
- * @param {Partial<Project> & Pick<Project, "id" | "title">} values
- * @returns {Project}
- */
-export const project = (values: Partial<Project> & Pick<Project, "id" | "title">): Project => ({
-  description: "",
-  archived: false,
-  isExpanded: true,
-  parentId: null,
-  lexicalOrder: "U",
-  createdAt: "2026-01-01T00:00:00.000Z",
-  updatedAt: "2026-01-01T00:00:00.000Z",
-  ...values,
-});
 
 /**
  * Creates a section fixture and allows its initial fields to be overridden.

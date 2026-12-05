@@ -607,3 +607,64 @@ describe("TaskApp", () => {
     expect(screen.queryByRole("group", { name: "Selected task actions" })).not.toBeInTheDocument();
   });
 });
+
+describe("TaskApp", () => {
+  it("calls update and delete handlers", async () => {
+    const updateTask = vi.fn(
+      async (id: string, patch: { title?: string }): Promise<Task> =>
+        task({ id, title: patch.title ?? "Plan MVP" }),
+    );
+    const deleteTask = vi.fn(async () => undefined);
+
+    renderApp({
+      ...baseApi([task({ id: "1", title: "Plan MVP" })]),
+      updateTask,
+      deleteTask,
+    });
+
+    await screen.findByText("Plan MVP");
+    await userEvent.click(screen.getByRole("button", { name: "Edit task Plan MVP" }));
+    const titleInput = screen.getByLabelText("Edit Plan MVP") as HTMLInputElement;
+    expect(titleInput).toHaveFocus();
+    expect(titleInput.selectionStart).toBe("Plan MVP".length);
+    expect(titleInput.selectionEnd).toBe("Plan MVP".length);
+    await userEvent.clear(titleInput);
+    await userEvent.type(titleInput, "Plan MVP carefully");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(updateTask).toHaveBeenCalledWith("1", { title: "Plan MVP carefully" }));
+
+    await userEvent.click(screen.getByRole("button", { name: "Delete task Plan MVP" }));
+
+    expect(window.confirm).toHaveBeenCalledWith("Delete task “Plan MVP” and its subtasks?");
+    await waitFor(() => expect(deleteTask).toHaveBeenCalledWith("1"));
+  });
+
+  it("does not delete when the confirmation is declined", async () => {
+    const deleteTask = vi.fn(async () => undefined);
+    vi.mocked(window.confirm).mockReturnValue(false);
+
+    renderApp({ ...baseApi([task({ id: "1", title: "Plan MVP" })]), deleteTask });
+    await screen.findByText("Plan MVP");
+    await userEvent.click(screen.getByRole("button", { name: "Delete task Plan MVP" }));
+
+    expect(window.confirm).toHaveBeenCalled();
+    expect(deleteTask).not.toHaveBeenCalled();
+  });
+
+  it("skips delete confirmation when the preference is disabled", async () => {
+    const deleteTask = vi.fn(async () => undefined);
+    const api = {
+      ...baseApi([task({ id: "1", title: "Plan MVP" })]),
+      getSettings: async () => ({ confirmDelete: false, accessMode: "password" as const, username: "admin" }),
+      deleteTask,
+    };
+
+    renderApp(api);
+    await screen.findByText("Plan MVP");
+    await userEvent.click(screen.getByRole("button", { name: "Delete task Plan MVP" }));
+
+    expect(window.confirm).not.toHaveBeenCalled();
+    await waitFor(() => expect(deleteTask).toHaveBeenCalledWith("1"));
+  });
+});

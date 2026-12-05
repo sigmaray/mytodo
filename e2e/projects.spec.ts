@@ -2,6 +2,9 @@ import { createE2eApi } from "./api";
 import { expect, test } from "./fixtures";
 import * as browserHelpers from "./taskBrowserHelpers";
 
+/** Creates an isolated project label for a test run. */
+const unique = (label: string) => `${label} ${Date.now()}-${Math.random().toString(16).slice(2, 7)}`;
+
 test.beforeEach(async ({ page }) => {
   page.on("dialog", (dialog) => dialog.accept());
 });
@@ -533,4 +536,133 @@ test("shows project archiving controls when project archiving is enabled", async
   await page.getByRole("link", { name: "Archived projects", exact: true }).click();
   await expect(page).toHaveURL(/\/archived-projects$/);
   await expect(page.getByRole("heading", { name: "Archived projects" })).toBeVisible();
+});
+
+test("renaming projects and sections preserves their visual order after reload", async ({ page }) => {
+  await page.goto("/");
+  const projectNames = [unique("Order project A"), unique("Order project B"), unique("Order project C")];
+  for (const name of projectNames) {
+    await page.getByRole("button", { name: "Add project" }).click();
+    await page.getByLabel("Project title").fill(name);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
+  }
+  const renamedProject = `${projectNames[1]} updated`;
+  await page.locator(`summary[aria-label="Project menu ${projectNames[1]}"]`).click();
+  await page.locator(".project-menu[open]").getByRole("button", { name: "Edit", exact: true }).click();
+  await page.getByLabel("Project title").first().fill(renamedProject);
+  await page.getByRole("button", { name: "Save project" }).click();
+  await expect(page.getByRole("link", { name: renamedProject, exact: true })).toBeVisible();
+  const projectRows = page.locator(".project-nav-row > .nav-button");
+  const projectOrder = async () => projectRows.allTextContents();
+  const verifyProjectOrder = async () => {
+    const names = await projectOrder();
+    expect(names.indexOf(renamedProject)).toBeGreaterThan(names.indexOf(projectNames[0]));
+    expect(names.indexOf(renamedProject)).toBeLessThan(names.indexOf(projectNames[2]));
+  };
+  await verifyProjectOrder();
+  await page.reload();
+  await expect(page.getByRole("link", { name: renamedProject, exact: true })).toBeVisible();
+  await verifyProjectOrder();
+  const sourceProjectRow = page
+    .locator(".project-nav-row")
+    .filter({ has: page.getByRole("link", { name: projectNames[2], exact: true }) });
+  const targetProjectRow = page
+    .locator(".project-nav-row")
+    .filter({ has: page.getByRole("link", { name: projectNames[0], exact: true }) });
+  await sourceProjectRow.dragTo(targetProjectRow, { targetPosition: { x: 24, y: 1 } });
+  await expect
+    .poll(async () => {
+      const names = await projectOrder();
+      return names.indexOf(projectNames[2]) < names.indexOf(projectNames[0]);
+    })
+    .toBe(true);
+  await page.reload();
+  await expect(page.getByRole("link", { name: projectNames[2], exact: true })).toBeVisible();
+  const persistedProjectNames = await projectOrder();
+  expect(persistedProjectNames.indexOf(projectNames[2])).toBeLessThan(
+    persistedProjectNames.indexOf(projectNames[0]),
+  );
+
+  await page.getByRole("button", { name: "Inbox", exact: true }).click();
+  const sectionNames = [unique("Order section A"), unique("Order section B"), unique("Order section C")];
+  for (const name of sectionNames) {
+    await page.getByRole("button", { name: "Add section" }).click();
+    await page.getByLabel("Section title").fill(name);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  }
+  const renamedSection = `${sectionNames[1]} updated`;
+  await page.getByRole("button", { name: `Edit section ${sectionNames[1]}` }).click();
+  await page.getByLabel("Section title").last().fill(renamedSection);
+  await page.getByRole("button", { name: "Save section" }).click();
+  await expect(page.getByRole("heading", { name: renamedSection, exact: true })).toBeVisible();
+  const sectionRows = page.locator(".board > section[aria-label^='Section '] h2");
+  const verifySectionOrder = async () => {
+    const names = await sectionRows.allTextContents();
+    expect(names.indexOf(renamedSection)).toBeGreaterThan(names.indexOf(sectionNames[0]));
+    expect(names.indexOf(renamedSection)).toBeLessThan(names.indexOf(sectionNames[2]));
+  };
+  await verifySectionOrder();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: renamedSection, exact: true })).toBeVisible();
+  await verifySectionOrder();
+});
+
+test("duplicates, archives, and restores projects", async ({ page }) => {
+  await page.goto("/");
+  const title = unique("Archive candidate");
+  await page.getByRole("button", { name: "Add project" }).click();
+  await page.getByLabel("Project title").fill(title);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("link", { name: title, exact: true })).toBeVisible();
+  const sourceDescription = unique("Original description");
+  await page.getByRole("button", { name: "Add description" }).click();
+  await page.getByLabel("Scope description").fill(sourceDescription);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(sourceDescription)).toBeVisible();
+  await page.getByRole("link", { name: title, exact: true }).click();
+  const taskTitle = unique("Archived task");
+  await page.getByRole("button", { name: "Add task Q" }).click();
+  await page.getByLabel("New task title").fill(taskTitle);
+  await page.getByLabel("Add task project").selectOption({ label: title });
+  await page.getByRole("button", { name: "Add task", exact: true }).click();
+  await page.getByRole("button", { name: `Add subtask to ${taskTitle}` }).click();
+  const subtaskTitle = unique("Nested archived task");
+  await page.getByLabel(`Subtask for ${taskTitle}`).fill(subtaskTitle);
+  await page.getByRole("button", { name: "Add subtask", exact: true }).click();
+  await page.locator(`summary[aria-label="Project menu ${title}"]`).click();
+  await page.getByRole("button", { name: "Duplicate", exact: true }).click();
+  const copyTitle = `${title} copy`;
+  await expect(page.getByRole("link", { name: copyTitle, exact: true })).toBeVisible();
+  await expect(page.locator(".project-menu[open]")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: copyTitle })).toBeVisible();
+  await expect(page.getByText(sourceDescription)).toBeVisible();
+  await page.getByRole("button", { name: "Edit description" }).click();
+  const copiedDescription = unique("Copied description");
+  await page.getByLabel("Scope description").fill(copiedDescription);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText(copiedDescription)).toBeVisible();
+  await page.getByRole("link", { name: title, exact: true }).click();
+  await expect(page.getByText(sourceDescription)).toBeVisible();
+  await expect(page.getByText(copiedDescription)).toHaveCount(0);
+  await page.getByRole("link", { name: copyTitle, exact: true }).click();
+  await expect(page.getByText(copiedDescription)).toBeVisible();
+  const copiedProjectTasks = page.getByLabel(`${copyTitle} tasks`);
+  await expect(copiedProjectTasks).toContainText(taskTitle);
+  await expect(copiedProjectTasks).toContainText(subtaskTitle);
+  await page.locator(`summary[aria-label="Project menu ${copyTitle}"]`).click();
+  await page
+    .locator(".project-nav-row")
+    .filter({ hasText: copyTitle })
+    .getByRole("button", { name: "Archive", exact: true })
+    .click();
+
+  await page.getByRole("link", { name: "Archived projects" }).click();
+  const archivedProject = page.locator(".archived-project").filter({ hasText: copyTitle });
+  await expect(archivedProject).toBeVisible();
+  await archivedProject.getByRole("button", { name: "View tasks" }).click();
+  await expect(page.getByRole("region", { name: `${copyTitle} tasks` })).toContainText(taskTitle);
+  await archivedProject.getByRole("button", { name: "Restore" }).click();
+  await expect(archivedProject).not.toBeVisible();
 });

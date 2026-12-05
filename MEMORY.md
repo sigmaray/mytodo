@@ -1698,3 +1698,16 @@ Verification:
 
 - Backend route/API tests разделены на OpenAPI, task, project, section и cross-resource workspace файлы. Frontend `App.test.tsx` разделён на page/API suites; Settings и AdminUsers тестируются отдельно. Чистая task fixture вынесена в `src/test/dataFixtures.ts`, ZIP unit test больше не импортирует React test support. Просмотр таблиц БД выделен в самостоятельный Tools E2E сценарий, а имя архивного project сценария уточнено.
 - Проверки прошли: `pnpm lint`, `pnpm format:check`, `pnpm test` (149 passed, один opt-in PostgreSQL test skipped), `pnpm test:e2e` (57 passed), `pnpm build` (самый большой eager JS chunk 427 KiB), `git diff --check`. Временный PostgreSQL контейнер остановлен.
+
+
+## 2026-12-05 — Повторный аудит структуры тестов
+
+- Повторно сверены discovery конфиги и инвентарь: 9 backend, 14 frontend, 2 domain test-файла, 10 Playwright spec-файлов, setup и общие fixtures. Предыдущие split для route tests, account pages и Tools E2E обнаруживаются штатно.
+- Найдены оставшиеся кандидаты на структурное разделение: `TaskAppExports.test.tsx` и `TaskAppAttachments.test.tsx` включают тесты за пределами названной feature; `details-archive-tools.spec.ts` всё ещё смешивает task и project сценарии; `tasks.spec.ts` содержит helper API/DB-проверки; API unit test использует React test support для factory данных. Код не изменялся, проверки не запускались.
+
+
+## 2026-12-05 — Разнести оставшиеся тесты по назначению
+
+- Перенесены task interaction и section сценарии из `TaskAppExports.test.tsx`, mobile detail сценарии из `TaskAppAttachments.test.tsx`, project/E2E persistence/test-data/login сценарии из общих suites. Добавлены `TaskAppSections.test.tsx`, `TaskAppMobileDetails.test.tsx`, `e2e/persistence.spec.ts` и `e2e/testDataTools.spec.ts`; удалён `details-archive-tools.spec.ts`.
+- Project/task test fixtures теперь чистые данные в `test/dataFixtures.ts`; API unit tests больше не тянут React test support и DOM cleanup. После переноса исправлены недостающие локальные `unique` factories и удалён дублирующий dialog listener.
+- Проверки прошли: `pnpm test` (149 passed, один opt-in PostgreSQL test skipped), `pnpm test:e2e` (57 passed), `pnpm lint`, `pnpm format:check`, `pnpm build` (самый большой eager JS chunk 427 KiB), `git diff --check`. Временный PostgreSQL контейнер остановлен.
