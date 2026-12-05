@@ -1686,3 +1686,15 @@ Verification:
 - Выделены Markdown export, browser download helpers, tools API client и календарные контролы; редактор описания scope перенесён в отдельный компонент с локальным UI состоянием. Backend project/section/task routes разделены, общие validation schemas вынесены в `resourceSchemas.ts`, удаление task subtree и attachments вынесено из композиции приложения в `taskDeletion.ts`.
 - Продолжен аудит структуры: просмотрены роуты, frontend orchestration hooks, repositories, attachments, тестовые и E2E границы; подтверждённых дополнительных проблем после переносов не обнаружено.
 - Проверки прошли: `pnpm lint`, `pnpm format:check`, `pnpm test` (149 passed, один PostgreSQL integration test пропущен), `pnpm build` (самый большой eager JS chunk 427 KiB), `pnpm test:e2e` (56 passed), `git diff --check`. Для E2E использована временная PostgreSQL 16; контейнер остановлен после прогона.
+
+
+## 2026-12-05 — Аудит структуры тестов
+
+- Инвентаризированы 5 backend, 8 frontend, 2 domain тестовых файла, 10 Playwright spec-файлов, а также Vitest setup и общие фикстуры. Настройки discovery согласованы с размещением тестов.
+- Выявлены структурные замечания: backend `app.test.ts` и frontend `App.test.tsx` объединяют несвязанные feature suites; E2E `details-archive-tools.spec.ts` содержит сквозной сценарий с архивированием проекта и просмотром таблиц БД; unit-тест ZIP exporter импортирует task fixture из React test support. Код не изменялся, проверки не запускались.
+
+
+## 2026-12-05 — Разнести тесты по feature-модулям
+
+- Backend route/API tests разделены на OpenAPI, task, project, section и cross-resource workspace файлы. Frontend `App.test.tsx` разделён на page/API suites; Settings и AdminUsers тестируются отдельно. Чистая task fixture вынесена в `src/test/dataFixtures.ts`, ZIP unit test больше не импортирует React test support. Просмотр таблиц БД выделен в самостоятельный Tools E2E сценарий, а имя архивного project сценария уточнено.
+- Проверки прошли: `pnpm lint`, `pnpm format:check`, `pnpm test` (149 passed, один opt-in PostgreSQL test skipped), `pnpm test:e2e` (57 passed), `pnpm build` (самый большой eager JS chunk 427 KiB), `git diff --check`. Временный PostgreSQL контейнер остановлен.

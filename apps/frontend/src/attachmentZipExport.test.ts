@@ -1,6 +1,6 @@
 import JSZip from "jszip";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { task } from "./AppTestSupport";
+import { task } from "./test/dataFixtures";
 import { collectAttachmentZipEntries, createAttachmentZipBlob } from "./attachmentZipExport";
 
 afterEach(() => vi.unstubAllGlobals());

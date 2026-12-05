@@ -249,7 +249,7 @@ test("renaming projects and sections preserves their visual order after reload",
   await verifySectionOrder();
 });
 
-test("archives and restores projects, and views table records", async ({ page }) => {
+test("duplicates, archives, and restores projects", async ({ page }) => {
   await page.goto("/");
   const title = unique("Archive candidate");
   await page.getByRole("button", { name: "Add project" }).click();
@@ -305,14 +305,4 @@ test("archives and restores projects, and views table records", async ({ page })
   await expect(page.getByRole("region", { name: `${copyTitle} tasks` })).toContainText(taskTitle);
   await archivedProject.getByRole("button", { name: "Restore" }).click();
   await expect(archivedProject).not.toBeVisible();
-
-  await page.goto("/tools/");
-  await expect(page.getByRole("link", { name: "Dates" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Labels" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Archived projects" })).toBeVisible();
-  await page.getByLabel("Table", { exact: true }).selectOption("tasks");
-  await page.getByLabel("Rows to view").selectOption("100");
-  await page.getByRole("button", { name: "View records" }).click();
-  await expect(page.locator(".query-result")).toContainText('"count"');
-  await expect(page.locator(".query-result")).toContainText('"rows"');
 });
