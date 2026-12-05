@@ -33,6 +33,7 @@ export default defineConfig({
         bypass: (request) => (request.headers.accept?.includes("text/html") ? request.url : undefined),
       },
       "/features": apiTarget,
+      "/inbox": apiTarget,
       "/projects": apiTarget,
       "/sections": apiTarget,
       "/settings": {

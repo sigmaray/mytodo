@@ -12,6 +12,12 @@
 - The auth scenario caught that the server cookie is `todoist_session` while the OpenAPI contract said `mytodo_session`; corrected the OpenAPI security scheme and documented responses, and added a regression assertion.
 - Verification passed: all 54 Playwright E2E tests, `pnpm test` (149 tests, plus one opt-in PostgreSQL test skipped), `pnpm build` (largest JS chunk 427 KiB), `pnpm format:check`, `pnpm lint`, and `git diff --check`. The disposable PostgreSQL container was stopped.
 
+## 2026-12-04 — Extend API contract E2E coverage
+
+- Added account/settings/password-change coverage, including session revocation, project/section update/move/reorder validation, and attachment errors for missing tasks, invalid MIME, empty comments, and files over the size limit.
+- The new Inbox description API scenario found that Vite's development proxy omitted `/inbox` even though production nginx proxied it; added the missing Vite proxy entry.
+- Verification passed: all 56 Playwright E2E tests, `pnpm test` (149 passed; one opt-in PostgreSQL test skipped), `pnpm build` (largest JS chunk 427 KiB), `pnpm format:check`, `pnpm lint`, and `git diff --check`. The disposable PostgreSQL container was stopped.
+
 ## 2026-11-29 — Уточнить Escape и кнопки подзадач в диалоге задачи
 
 - Escape в редакторе названия подзадачи отменяет черновик и останавливает всплытие; диалог закрывает следующее нажатие. Закрытие диалога очищает локальный черновик.

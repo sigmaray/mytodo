@@ -243,6 +243,39 @@ test("comment attachments are private, downloadable, and removed with their task
   const task = (await taskResponse.json()) as { task: { id: string } };
   expect(taskResponse.status()).toBe(201);
 
+  const missingTaskComment = await page.request.post("/tasks/missing-task/comments", {
+    multipart: { body: "No task" },
+  });
+  expect(missingTaskComment.status()).toBe(404);
+  expect(await missingTaskComment.json()).toEqual({ error: "Task not found" });
+  const emptyComment = await page.request.post(`/tasks/${task.task.id}/comments`, {
+    multipart: { body: "" },
+  });
+  expect(emptyComment.status()).toBe(400);
+  expect(await emptyComment.json()).toMatchObject({ error: expect.any(String) });
+  const invalidFile = await page.request.post(`/tasks/${task.task.id}/comments`, {
+    multipart: {
+      body: "Invalid MIME",
+      files: { name: "invalid.txt", mimeType: "invalid", buffer: Buffer.from("bad") },
+    },
+  });
+  expect(invalidFile.status()).toBe(400);
+  expect(await invalidFile.json()).toEqual({ error: "Unsupported filename or MIME type" });
+  const oversizedFile = await page.request.post(`/tasks/${task.task.id}/comments`, {
+    multipart: {
+      body: "Too large",
+      files: {
+        name: "large.txt",
+        mimeType: "text/plain",
+        buffer: Buffer.alloc(10 * 1024 * 1024 + 1),
+      },
+    },
+  });
+  expect(oversizedFile.status()).toBe(413);
+  expect(await oversizedFile.json()).toEqual({
+    error: "Attachment limits exceeded (10 files, 10 MB each, 25 MB total)",
+  });
+
   const commentResponse = await page.request.post(`/tasks/${task.task.id}/comments`, {
     multipart: {
       body: "Contract attachment",
@@ -280,4 +313,190 @@ test("comment attachments are private, downloadable, and removed with their task
   expect(deletedAttachment.status()).toBe(404);
   const deleteUser = await page.request.delete(`/users/${user.user.id}`);
   expect(deleteUser.status()).toBe(200);
+});
+
+test("account settings and password changes retain their response and session semantics", async ({
+  page,
+  browser,
+}, testInfo) => {
+  const suffix = `${testInfo.workerIndex}-${Date.now()}`;
+  const username = `settings-user-${suffix}`;
+  const password = `settings-password-${suffix}`;
+  const created = await page.request.post("/users", { data: { username, password } });
+  expect(created.status()).toBe(201);
+  const createdBody = (await created.json()) as { user: { id: string; username: string; isAdmin: boolean } };
+  const baseURL = testInfo.project.use.baseURL as string;
+  const context = await browser.newContext({ baseURL });
+
+  try {
+    const request = context.request;
+    const login = await request.post("/auth/login", { data: { username, password } });
+    expect(login.status()).toBe(200);
+
+    const settings = await request.get("/settings");
+    expect(settings.status()).toBe(200);
+    expect(await settings.json()).toMatchObject({
+      settings: { confirmDelete: true, accessMode: "password", username },
+      currentUser: { id: createdBody.user.id, username, isAdmin: false },
+    });
+
+    const changedSettings = await request.put("/settings", { data: { confirmDelete: false } });
+    expect(changedSettings.status()).toBe(200);
+    expect(await changedSettings.json()).toMatchObject({
+      settings: { confirmDelete: false, accessMode: "password", username },
+    });
+    const invalidSettings = await request.put("/settings", { data: { confirmDelete: "false" } });
+    expect(invalidSettings.status()).toBe(400);
+    expect(await invalidSettings.json()).toEqual({ error: "Invalid settings" });
+
+    expect(await (await request.get("/auth/status")).json()).toMatchObject({
+      authenticated: true,
+      user: { id: createdBody.user.id },
+    });
+    const description = `Inbox description ${suffix}`;
+    const savedDescription = await request.put("/inbox/description", { data: { description } });
+    const savedDescriptionBody = await savedDescription.json();
+    expect(savedDescription.status(), JSON.stringify(savedDescriptionBody)).toBe(200);
+    expect(savedDescriptionBody).toEqual({ description });
+    expect(await (await request.get("/inbox/description")).json()).toEqual({ description });
+
+    const renamedUsername = `Renamed-${suffix}`;
+    const renamedPassword = `renamed-password-${suffix}`;
+    const changedAccount = await request.patch("/auth/account", {
+      data: { username: renamedUsername, password: renamedPassword },
+    });
+    expect(changedAccount.status()).toBe(200);
+    expect(await changedAccount.json()).toEqual({
+      user: { id: createdBody.user.id, username: renamedUsername.toLowerCase(), isAdmin: false },
+    });
+    const revokedSession = await request.get("/settings");
+    expect(revokedSession.status()).toBe(401);
+    expect(await revokedSession.json()).toEqual({ error: "Authentication required" });
+
+    const oldCredentials = await request.post("/auth/login", { data: { username, password } });
+    expect(oldCredentials.status()).toBe(401);
+    const newCredentials = await request.post("/auth/login", {
+      data: { username: renamedUsername, password: renamedPassword },
+    });
+    expect(newCredentials.status()).toBe(200);
+    expect(await newCredentials.json()).toEqual({ authenticated: true });
+  } finally {
+    await context.close();
+    const deleted = await page.request.delete(`/users/${createdBody.user.id}`);
+    expect(deleted.status()).toBe(200);
+  }
+});
+
+test("project and section updates, ordering, moves, and validation errors are stable", async ({ page }) => {
+  const suffix = Date.now();
+  /** Creates a root project and returns its stable ID and lexical position. */
+  const createProject = async (title: string) => {
+    const response = await page.request.post("/projects", { data: { title: `${title} ${suffix}` } });
+    expect(response.status()).toBe(201);
+    return ((await response.json()) as { project: { id: string; lexicalOrder: string } }).project;
+  };
+  const first = await createProject("Contract first");
+  const second = await createProject("Contract second");
+  const third = await createProject("Contract third");
+
+  const updatedProject = await page.request.patch(`/projects/${first.id}`, {
+    data: { title: `Updated project ${suffix}`, description: "Updated through API", isExpanded: false },
+  });
+  expect(updatedProject.status()).toBe(200);
+  expect(await updatedProject.json()).toMatchObject({
+    project: {
+      id: first.id,
+      title: `Updated project ${suffix}`,
+      description: "Updated through API",
+      isExpanded: false,
+    },
+  });
+  const invalidProjectPatch = await page.request.patch(`/projects/${first.id}`, { data: { title: " " } });
+  expect(invalidProjectPatch.status()).toBe(400);
+  expect(await invalidProjectPatch.json()).toEqual({ error: "Invalid project patch" });
+  const invalidProjectMove = await page.request.patch(`/projects/${first.id}/parent`, {
+    data: { parentId: 42 },
+  });
+  expect(invalidProjectMove.status()).toBe(400);
+  expect(await invalidProjectMove.json()).toEqual({ error: "Invalid project parent" });
+
+  const movedProject = await page.request.patch(`/projects/${first.id}/parent`, {
+    data: { parentId: second.id },
+  });
+  expect(movedProject.status()).toBe(200);
+  expect(await movedProject.json()).toMatchObject({ project: { id: first.id, parentId: second.id } });
+  const selfParent = await page.request.patch(`/projects/${first.id}/parent`, {
+    data: { parentId: first.id },
+  });
+  expect(selfParent.status()).toBe(404);
+  const projectCycle = await page.request.patch(`/projects/${second.id}/parent`, {
+    data: { parentId: first.id },
+  });
+  expect(projectCycle.status()).toBe(404);
+  expect(await projectCycle.json()).toMatchObject({ error: expect.any(String) });
+
+  const reorderedProject = await page.request.patch(`/projects/${third.id}/order`, {
+    data: { beforeId: second.id, afterId: null },
+  });
+  expect(reorderedProject.status()).toBe(200);
+  expect(
+    ((await reorderedProject.json()) as { project: { lexicalOrder: string } }).project.lexicalOrder,
+  ).toBeDefined();
+  const invalidProjectOrder = await page.request.patch(`/projects/${third.id}/order`, {
+    data: { beforeId: null },
+  });
+  expect(invalidProjectOrder.status()).toBe(400);
+
+  const firstSectionResponse = await page.request.post("/sections", {
+    data: { title: `First section ${suffix}`, projectId: second.id },
+  });
+  const secondSectionResponse = await page.request.post("/sections", {
+    data: { title: `Second section ${suffix}`, projectId: second.id },
+  });
+  expect(firstSectionResponse.status()).toBe(201);
+  expect(secondSectionResponse.status()).toBe(201);
+  const firstSection = (await firstSectionResponse.json()) as { section: { id: string; title: string } };
+  const secondSection = (await secondSectionResponse.json()) as {
+    section: { id: string; lexicalOrder: string };
+  };
+
+  const updatedSection = await page.request.patch(`/sections/${firstSection.section.id}`, {
+    data: { title: `Renamed section ${suffix}` },
+  });
+  expect(updatedSection.status()).toBe(200);
+  expect(await updatedSection.json()).toMatchObject({
+    section: { id: firstSection.section.id, title: `Renamed section ${suffix}` },
+  });
+  const reorderedSection = await page.request.patch(`/sections/${secondSection.section.id}/order`, {
+    data: { beforeId: firstSection.section.id, afterId: null },
+  });
+  expect(reorderedSection.status()).toBe(200);
+  const sectionList = await page.request.get("/sections");
+  const sectionListBody = (await sectionList.json()) as {
+    sections: Array<{ id: string; lexicalOrder: string }>;
+  };
+  const reorderedSectionOrder = sectionListBody.sections.find(
+    (section) => section.id === secondSection.section.id,
+  )?.lexicalOrder;
+  const firstSectionOrder = sectionListBody.sections.find(
+    (section) => section.id === firstSection.section.id,
+  )?.lexicalOrder;
+  expect(reorderedSectionOrder).toBeDefined();
+  expect(firstSectionOrder).toBeDefined();
+  expect(
+    reorderedSectionOrder !== undefined &&
+      firstSectionOrder !== undefined &&
+      reorderedSectionOrder < firstSectionOrder,
+  ).toBe(true);
+
+  const invalidSection = await page.request.post("/sections", {
+    data: { title: "Bad section", projectId: "missing-project" },
+  });
+  expect(invalidSection.status()).toBe(404);
+  expect(await invalidSection.json()).toEqual({ error: "Project not found" });
+  const crossProjectSectionTask = await page.request.post("/tasks", {
+    data: { title: "Invalid section assignment", projectId: third.id, sectionId: firstSection.section.id },
+  });
+  expect(crossProjectSectionTask.status()).toBe(400);
+  expect(await crossProjectSectionTask.json()).toEqual({ error: "Section does not belong to project" });
 });
